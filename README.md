@@ -1,24 +1,14 @@
-# Resonanz-Drums
+# Resonanz Drums — Physical Modeling Drum VST3 (Windows)
 
-VST3 drum instrument using **Physical Modeling Synthesis** (modal synthesis), built with JUCE 8.
+Bateria sintetizada por **Physical Modeling** (síntese modal: membranas circulares com razões de Bessel, placas inarmônicas para pratos, modelo de baqueta, esteira da caixa e queda de afinação do bumbo). Feito com JUCE 8 + CMake.
 
-## Engine
-- Membranes (kick, snare, toms): 16 resonators tuned to circular-membrane modes (Bessel zeros), tension pitch-drop on attack.
-- Metals (hi-hats, crash): 32 inharmonic plate modes + high-passed sizzle; closed hat chokes open hat.
-- Mallet model: raised-cosine force pulse; contact time follows hardness and velocity.
-- Per-drum: Tune, Decay, Tone, Level. Global: Mallet hardness, Strike position, Master.
+## Compilar no GitHub
+1. Crie um repositório e envie o conteúdo desta pasta (incluindo `.github/`).
+2. O workflow **Build Windows VST3** roda automaticamente (aba *Actions*).
+3. Baixe o artefato `Resonanz-Drums-VST3-Windows` e copie `Resonanz Drums.vst3` para `C:\Program Files\Common Files\VST3`.
 
-## MIDI map (General MIDI)
-Kick 36 · Snare 38 · Tom Hi 48 · Tom Mid 45 · Floor 41 · HH Closed 42 · HH Open 46 · Crash 49
+## Mapa MIDI (General MIDI)
+36 Bumbo · 38 Caixa · 43 Surdo · 47 Tom 2 · 50 Tom 1 · 42 Chimbal fechado · 46 Chimbal aberto · 49 Crash · 51 Ride
 
-## Build on GitHub (Windows)
-1. Create a repository and upload all files of this folder (keep `.github/`).
-2. Open **Actions** → *Build Windows VST3* (runs on every push, or "Run workflow").
-3. Download the artifact `Resonanz-Drums-VST3-Windows` and copy `Resonanz-Drums.vst3` to
-   `C:\Program Files\Common Files\VST3\`.
-
-## Local build (Windows)
-```
-cmake -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release
-```
+## Controles
+Tension (afinação), Damping (abafamento), Position (ponto de batida), Hardness (dureza da baqueta), Snares (esteira), Master.
