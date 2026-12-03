@@ -22,10 +22,19 @@ static const char* padNames[] = { "KICK", "SNARE", "TOM 1", "TOM 2", "FLOOR", "H
 static const DrumType padTypes[] = { DrumType::Kick, DrumType::Snare, DrumType::TomHigh, DrumType::TomMid, DrumType::TomLow,
                                      DrumType::HatClosed, DrumType::HatOpen, DrumType::Crash, DrumType::Ride };
 
-ResonanzEditor::ResonanzEditor (ResonanzProcessor& p) : AudioProcessorEditor (p), proc (p)
+ResonanzEditor::ResonanzEditor (ResonanzProcessor& p) : AudioProcessorEditor (p), proc (p), keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard)
 {
     setLookAndFeel (&look);
     drum = juce::ImageCache::getFromMemory (BinaryData::drum_png, BinaryData::drum_pngSize);
+    keyboard.setAvailableRange (35, 59); // General MIDI percussion: B0 to B1
+    keyboard.setKeyWidth (30.0f);
+    keyboard.setScrollButtonsVisible (false);
+    keyboard.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour (0xffe6e8ed));
+    keyboard.setColour (juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour (0xff252a34));
+    keyboard.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, juce::Colour (0xff11141b));
+    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, accent.withAlpha (0.35f));
+    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, accent.withAlpha (0.75f));
+    addAndMakeVisible (keyboard);
     const char* ids[] = { "tension", "damping", "position", "material", "snares", "gain" };
     const char* names[] = { "TENSION", "DAMPING", "POSITION", "HARDNESS", "SNARES", "MASTER" };
     for (int i = 0; i < 6; ++i)
@@ -53,7 +62,7 @@ ResonanzEditor::ResonanzEditor (ResonanzProcessor& p) : AudioProcessorEditor (p)
     }
     setResizable (true, true);
     setResizeLimits (900, 600, 1800, 1200);
-    setSize (1000, 680);
+    setSize (1000, 760);
     startTimerHz (30);
 }
 
@@ -96,10 +105,12 @@ void ResonanzEditor::resized()
     auto r = getLocalBounds();
     r.removeFromTop (60);
     auto knobRow = r.removeFromBottom (130).reduced (20, 10);
-    auto padRow = r.removeFromBottom (54).reduced (20, 6);
+    auto keyboardArea = r.removeFromBottom (92).reduced (20, 8);
+    auto padRow = r.removeFromBottom (48).reduced (20, 4);
     drumArea = r.reduced (20);
     const int kw = knobRow.getWidth() / 6;
     for (auto& k : knobs) { auto c = knobRow.removeFromLeft (kw); k.l.setBounds (c.removeFromTop (18)); k.s.setBounds (c); }
+    keyboard.setBounds (keyboardArea);
     const int pw = padRow.getWidth() / 9;
     for (auto* b : pads) b->setBounds (padRow.removeFromLeft (pw).reduced (4, 0));
 }

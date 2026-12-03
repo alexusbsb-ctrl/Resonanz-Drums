@@ -19,6 +19,7 @@ private:
     ResonanzProcessor& proc;
     ModernLook look;
     juce::Image drum;
+    juce::MidiKeyboardComponent keyboard;
     juce::Rectangle<int> drumArea;
     struct Knob { juce::Slider s; juce::Label l; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> a; };
     std::array<Knob, 6> knobs;

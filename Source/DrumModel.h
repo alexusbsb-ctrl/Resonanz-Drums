@@ -29,7 +29,7 @@ class DrumVoice
 public:
     static constexpr int N = 16;
     void prepare (double sampleRate) { sr = (float) sampleRate; }
-    bool active() const { return env > 1.0e-5f || excite > 0; }
+    bool active() const { return env > 1.0e-5f || excite > 0 || bodyEnv > 1.0e-5f; }
 
     void trigger (DrumType t, float velocity, const DrumParams& p)
     {
@@ -56,6 +56,13 @@ public:
         base *= std::pow (2.0f, (p.tension - 0.5f) * 1.5f);
         dec  *= juce::jmap (1.0f - p.damping, 0.3f, 2.0f);
         baseFreq = base;
+        // A dedicated low-frequency resonator gives kick and toms a recognizable drum body.
+        bodyPhase = 0.0f;
+        bodyFreq = (t == DrumType::Kick ? 92.0f : base * 1.12f);
+        bodyTargetFreq = (t == DrumType::Kick ? 48.0f : base);
+        bodyEnv = (cym ? 0.0f : 1.0f);
+        bodyDecay = std::exp (-1.0f / ((t == DrumType::Kick ? 0.34f : (t == DrumType::Snare ? 0.13f : dec * 0.78f)) * sr));
+        noiseLP = 0.0f;
         for (int k = 0; k < N; ++k)
         {
             auto& m = modes[k];
@@ -98,14 +105,27 @@ public:
             x *= vel * 40.0f;
             --excite;
         }
-        float out = 0;
+        float out = 0.0f;
         for (auto& m : modes) out += m.amp * m.process (x);
+
+        // Tuned membrane body: a short pitch fall on the kick creates the familiar beater thump.
+        if (bodyEnv > 1.0e-6f)
+        {
+            const float pitchSlew = (type == DrumType::Kick ? 0.0018f : 0.0008f);
+            bodyFreq += (bodyTargetFreq - bodyFreq) * pitchSlew;
+            bodyPhase += juce::MathConstants<float>::twoPi * bodyFreq / sr;
+            if (bodyPhase >= juce::MathConstants<float>::twoPi) bodyPhase -= juce::MathConstants<float>::twoPi;
+            const float bodyLevel = (type == DrumType::Kick ? 1.65f : (type == DrumType::Snare ? 0.48f : 0.9f));
+            out += std::sin (bodyPhase) * bodyEnv * bodyLevel * vel;
+            bodyEnv *= bodyDecay;
+        }
         // snare wires / cymbal shimmer: noise modulated by membrane energy, bandpassed
-        float n = (rnd.nextFloat() * 2.0f - 1.0f) * noiseEnv * vel;
+        const float white = rnd.nextFloat() * 2.0f - 1.0f;
+        noiseLP += (type == DrumType::Snare ? 0.075f : 0.22f) * (white - noiseLP);
+        const float n = (type == DrumType::Snare ? (white - noiseLP) * 0.72f + noiseLP * 0.22f : white - noiseLP);
         noiseEnv *= noiseDecay;
-        const float f = (type == DrumType::Snare) ? 0.35f : 0.6f;
-        bp1 += f * (n - bp1 - 0.4f * bp2); bp2 += f * bp1;
-        out += (type == DrumType::Snare || type >= DrumType::HatClosed) ? bp1 * 0.6f : 0.0f;
+        if (type == DrumType::Snare || type >= DrumType::HatClosed)
+            out += n * noiseEnv * vel * (type == DrumType::Snare ? 2.8f : 1.9f);
         lp = 0.999f * lp + 0.001f * std::abs (out);
         env = juce::jmax (lp, std::abs (noiseEnv), excite > 0 ? 1.0f : 0.0f);
         return std::tanh (out * 0.8f);
@@ -117,7 +137,8 @@ private:
     DrumParams params;
     juce::Random rnd;
     float sr = 44100, vel = 1, env = 0, glide = 0, baseFreq = 60;
-    float noiseEnv = 0, noiseDecay = 0.99f, lp = 0, bp1 = 0, bp2 = 0;
+    float bodyPhase = 0, bodyFreq = 60, bodyTargetFreq = 60, bodyEnv = 0, bodyDecay = 0.999f;
+    float noiseEnv = 0, noiseDecay = 0.99f, noiseLP = 0, lp = 0, bp1 = 0, bp2 = 0;
     int excite = 0, exciteLen = 1;
     unsigned counter = 0;
 };
