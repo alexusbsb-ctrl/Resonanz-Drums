@@ -38,7 +38,7 @@ ResonanzEditor::ResonanzEditor (ResonanzProcessor& p) : AudioProcessorEditor (p)
         k.l.setText (names[i], juce::dontSendNotification);
         k.l.setJustificationType (juce::Justification::centred);
         k.l.setColour (juce::Label::textColourId, textC);
-        k.l.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+        k.l.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
         addAndMakeVisible (k.s); addAndMakeVisible (k.l);
         k.a = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, ids[i], k.s);
     }

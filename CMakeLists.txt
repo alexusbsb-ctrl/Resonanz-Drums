@@ -21,6 +21,7 @@ juce_add_plugin(ResonanzDrums
 
 juce_add_binary_data(ResonanzAssets SOURCES Resources/drum.png)
 target_sources(ResonanzDrums PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_include_directories(ResonanzDrums PRIVATE Source)
 target_compile_definitions(ResonanzDrums PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(ResonanzDrums PRIVATE ResonanzAssets juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)

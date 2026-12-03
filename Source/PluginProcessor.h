@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include "JuceHeader.h"
 #include "DrumModel.h"
 
 class ResonanzProcessor : public juce::AudioProcessor
