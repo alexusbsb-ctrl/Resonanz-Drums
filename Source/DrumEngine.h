@@ -8,7 +8,8 @@ namespace resonanz
 constexpr std::size_t instrumentCount = 11;
 constexpr std::size_t voiceCount = 32;
 constexpr std::size_t modeCount = 12;
-enum class Instrument : std::size_t { kick, snare, lowTom, highTom, closedHat, openHat, crash, ride, splash, clap, shaker };
+// Slot 8 was the splash; it is now a second crash modelled on a swelling (reverse-style) crash.
+enum class Instrument : std::size_t { kick, snare, lowTom, highTom, closedHat, openHat, crash, ride, crash2, clap, shaker };
 struct Parameters
 {
     float tuning = 1.0f;
@@ -48,6 +49,10 @@ private:
         double burstLevel = 0.0;
         std::uint32_t burstsLeft = 0, burstInterval = 0, burstCounter = 0;
         bool noiseOnly = false;
+        // Swell: noise rises before the plate is struck; modes wait in pendingModes until then.
+        std::uint32_t swellSamples = 0;
+        double swellGrowth = 1.0, swellPeak = 0.0, swellNoiseDecay = 0.0;
+        std::array<double, modeCount> pendingModes {};
         double clickEnvelope = 0.0, clickDecay = 0.0, clickLow = 0.0;
         double panLeft = 0.707, panRight = 0.707;
         double choke = 1.0, chokeDecay = 1.0;

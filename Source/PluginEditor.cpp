@@ -71,7 +71,7 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
     presetLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(presetLabel);
     constexpr std::array<const char*, resonanz::instrumentCount> names
-        { "KICK", "SNARE", "LOW TOM", "HIGH TOM", "CLOSED HAT", "OPEN HAT", "CRASH", "RIDE", "SPLASH", "CLAP", "SHAKER" };
+        { "KICK", "SNARE", "LOW TOM", "HIGH TOM", "CLOSED HAT", "OPEN HAT", "CRASH", "RIDE", "CRASH 2", "CLAP", "SHAKER" };
     constexpr std::array<int, resonanz::instrumentCount> notes {36,38,43,48,42,46,49,51,55,39,54};
     for (std::size_t i = 0; i < pads.size(); ++i)
     {
@@ -219,7 +219,7 @@ void ResonanzDrumsEditor::paint(juce::Graphics& g)
     g.setColour(Palette::track());
     g.drawHorizontalLine(553, 28.0f, static_cast<float>(getWidth() - 28));
     g.setColour(Palette::muted());
-    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2  CLAP D#1  SHAKER F#2  SPLASH G2", 30, 558, getWidth() - 60, 16, juce::Justification::centredLeft);
+    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2  CLAP D#1  SHAKER F#2  CRASH 2 G2", 30, 558, getWidth() - 60, 16, juce::Justification::centredLeft);
     g.drawText("TECLADO: A S D F G H J K  Z X C  (clique no plugin para ativar)", 30, 660, 560, 20, juce::Justification::centredLeft);
     g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 660, 230, 20, juce::Justification::centredRight);
 }

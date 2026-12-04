@@ -16,12 +16,15 @@ constexpr std::array<double, modeCount> plateRatios
     { 1.0, 1.342, 1.927, 2.381, 2.997, 3.614, 4.127, 4.893, 5.721, 6.437, 7.319, 8.173 };
 struct Material { double fundamental, decaySeconds, noise, pan; bool metal; };
 // Clap and shaker are excited noise sources (hand/bead collisions) without a resonant body.
+// Crash 2: rises ~30 dB over crash2SwellSeconds, then a dark-ish crash with a ~1.5 s tail.
+constexpr double crash2SwellSeconds = 1.2;
+constexpr double crash2SwellStart = 0.03;
 constexpr std::array<Material, instrumentCount> materials {{
     { 52.0, 0.62, 0.075, 0.0, false }, { 175.0, 0.32, 0.65, 0.0, false },
     { 104.0, 0.62, 0.075, 0.28, false }, { 155.0, 0.48, 0.075, -0.28, false },
     { 730.0, 0.075, 0.32, -0.25, true }, { 730.0, 0.72, 0.25, -0.25, true },
     { 310.0, 2.6, 0.35, -0.42, true }, { 490.0, 1.6, 0.13, 0.42, true },
-    { 560.0, 1.1, 0.30, 0.55, true }, { 1100.0, 0.24, 1.6, 0.12, false }, { 6000.0, 0.13, 1.1, -0.5, false }
+    { 380.0, 1.5, 0.45, 0.55, true }, { 1100.0, 0.24, 1.6, 0.12, false }, { 6000.0, 0.13, 1.1, -0.5, false }
 }};
 float safeValue(float input, float fallback, float minimum, float maximum) noexcept
 {
@@ -146,6 +149,14 @@ void DrumEngine::trigger(Instrument instrument, float velocity) noexcept
         mode.radiusSquared = radius * radius;
         mode.current = amplitude * weights[i] / totalWeight * std::sin(omega);
     }
+    const bool isCrash2 = instrument == Instrument::crash2;
+    if (isCrash2)
+    {
+        for (std::size_t i = 0; i < modeCount; ++i)
+        { voice.pendingModes[i] = voice.modes[i].current; voice.modes[i].current = 0.0; }
+        voice.swellSamples = std::max<std::uint32_t>(1, static_cast<std::uint32_t>(crash2SwellSeconds * rate));
+        voice.remainingSamples += voice.swellSamples;
+    }
     const double noiseLifetime = isClap ? lifetime : isShaker ? lifetime :
                                 instrument == Instrument::snare ? lifetime * 0.85 :
                                 material.metal ? lifetime * 0.35 : 0.018;
@@ -155,6 +166,15 @@ void DrumEngine::trigger(Instrument instrument, float velocity) noexcept
     const double clickAmount = std::max(0.0, static_cast<double>(settings.sensitivity) - 0.5) * 2.0;
     voice.clickEnvelope = amplitude * clickAmount * (material.metal ? 0.35 : 0.9);
     voice.clickDecay = std::exp(-6.907755 / (0.003 * rate));
+    if (isCrash2)
+    {
+        voice.swellPeak = voice.noiseEnvelope;
+        voice.swellNoiseDecay = voice.noiseDecay;
+        voice.noiseEnvelope = voice.swellPeak * crash2SwellStart;
+        voice.swellGrowth = std::exp(std::log(1.0 / crash2SwellStart) / static_cast<double>(voice.swellSamples));
+        voice.noiseDecay = voice.swellGrowth;
+        voice.clickEnvelope = 0.0;
+    }
     const double lowCut = isClap ? 750.0 : isShaker ? 4500.0 : material.metal ? 3000.0 : 950.0;
     const double highCut = isClap ? 2600.0 : isShaker ? 13000.0 : 10000.0;
     voice.lowPole = std::exp(-2.0 * pi * std::min(lowCut, rate * 0.2) / rate);
@@ -189,6 +209,13 @@ StereoSample DrumEngine::nextSample(std::array<StereoSample, instrumentCount>& p
         voice.highNoise = (1.0 - voice.highPole) * noise + voice.highPole * voice.highNoise;
         value += (voice.highNoise - voice.lowNoise) * voice.noiseEnvelope;
         voice.noiseEnvelope *= voice.noiseDecay;
+        if (voice.swellSamples > 0 && --voice.swellSamples == 0)
+        {
+            // Swell peak: the plate is struck and rings out with the normal crash decay.
+            for (std::size_t i = 0; i < modeCount; ++i) { voice.modes[i].current = voice.pendingModes[i]; }
+            voice.noiseEnvelope = voice.swellPeak;
+            voice.noiseDecay = voice.swellNoiseDecay;
+        }
         if (voice.burstsLeft > 0 && --voice.burstCounter == 0)
         {
             --voice.burstsLeft;

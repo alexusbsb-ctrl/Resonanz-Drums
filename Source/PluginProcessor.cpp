@@ -26,7 +26,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ResonanzDrumsProcessor::crea
                juce::NormalisableRange<float>(-60.0f, 6.0f, 0.01f), -3.0f));
     constexpr std::array<float, resonanz::instrumentCount> defaults {0.8f,0.7f,0.7f,0.7f,0.5f,0.5f,0.5f,0.5f,0.5f,0.6f,0.45f};
     constexpr std::array<const char*, resonanz::instrumentCount> names
-        { "Kick level", "Snare level", "Low tom level", "High tom level", "Closed hat level", "Open hat level", "Crash level", "Ride level", "Splash level", "Clap level", "Shaker level" };
+        { "Kick level", "Snare level", "Low tom level", "High tom level", "Closed hat level", "Open hat level", "Crash level", "Ride level", "Crash 2 level", "Clap level", "Shaker level" };
     for (std::size_t i = 0; i < levelIds.size(); ++i)
     {
         layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {levelIds[i], 1}, names[i],

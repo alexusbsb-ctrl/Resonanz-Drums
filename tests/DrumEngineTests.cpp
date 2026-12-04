@@ -107,6 +107,15 @@ int main()
         check(onset(1.0f, 0.3f) > onset(0.0f, 0.3f) * 1.5, "sensitivity boosts soft-hit onset");
         check(onset(1.0f, 1.0f) > onset(0.5f, 1.0f), "sensitivity sharpens full-velocity attack");
     }
+    {
+        // Crash 2 swells up to its hit about 1.2 s after the note, like the Shady Crash reference.
+        DrumEngine e; e.prepare(48000.0);
+        e.noteOn(55, 1.0f);
+        const double early = energy(e, 4800);
+        energy(e, 48000 - 4800);
+        const double nearPeak = energy(e, 4800);
+        check(nearPeak > early * 10.0, "crash 2 rises toward its peak instead of starting loud");
+    }
     std::cout << "PASS: MIDI mapping, physical excitation, velocity, decay, polyphony, hat choke, sample rates and invalid inputs\n";
     return EXIT_SUCCESS;
 }

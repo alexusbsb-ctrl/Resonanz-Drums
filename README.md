@@ -4,7 +4,7 @@ Instrumento **VST3 de bateria para Windows x64**, desenvolvido em C++17 com JUCE
 
 ## O que está incluído
 
-- Onze instrumentos: bumbo, caixa, tom grave, tom agudo, chimbal fechado, chimbal aberto, crash, ride, splash, clap e shaker.
+- Onze instrumentos: bumbo, caixa, tom grave, tom agudo, chimbal fechado, chimbal aberto, crash, ride, crash 2 (com subida, baseado no Shady Crash), clap e shaker.
 - Physical Modeling Synthesis por modelos modais de membranas e placas metálicas, com amortecimento dependente do modo e ruído procedural filtrado para esteira e ataque.
 - Nenhum sample, SoundFont ou arquivo de áudio é necessário.
 - 32 vozes, resposta à velocidade MIDI, saída estéreo e abafamento do chimbal aberto pelo fechado.
@@ -81,7 +81,7 @@ Aceita notas em qualquer canal MIDI. Canal 10 é a convenção General MIDI, mas
 | Chimbal aberto | 46 | 46 |
 | Crash | 49, 57 | 49 |
 | Ride | 51, 59 | 51 |
-| Splash | 55 | 55 |
+| Crash 2 | 55 | 55 |
 | Clap | 39 | 39 |
 | Shaker | 54, 69, 70, 82 | 54 |
 
@@ -93,7 +93,7 @@ Clique em qualquer parte do plugin para ativá-lo e use as teclas:
 
 | Tecla | A | S | D | F | G | H | J | K | Z | X | C |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Peça | Kick | Snare | Low Tom | High Tom | Closed Hat | Open Hat | Crash | Ride | Splash | Clap | Shaker |
+| Peça | Kick | Snare | Low Tom | High Tom | Closed Hat | Open Hat | Crash | Ride | Crash 2 | Clap | Shaker |
 
 Segurar a tecla não repete o golpe. Alguns DAWs reservam teclas para atalhos; se uma tecla não responder, desative o atalho do DAW ou o "teclado MIDI virtual" dele.
 

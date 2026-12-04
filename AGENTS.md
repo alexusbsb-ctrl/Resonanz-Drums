@@ -6,3 +6,4 @@
 - Keep all rendering/editor colours in the editor Palette; a central palette avoids inconsistent UI colours.
 - Pin the JUCE source commit in CMake and package the entire VST3 directory; reproducible dependency selection and the full bundle are required for host discovery.
 - Apply per-instrument EQ and compression in the JUCE-free ChannelStrip on per-instrument buses from DrumEngine; keeps the DSP testable and each drum independently shaped.
+- Keep parameter IDs (e.g. splashLevel) stable when renaming an instrument; renaming IDs would break saved DAW sessions.
