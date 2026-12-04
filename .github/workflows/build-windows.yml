@@ -1,51 +1,41 @@
-name: Build Windows VST3
-
+name: Build Resonanz-Drums Windows VST3
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
-  build:
+  windows-vst3:
+    name: Windows x64 / Release
     runs-on: windows-2022
-
+    timeout-minutes: 40
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
-      # Ensure the runner uses a recent CMake with the VS 2022 generator.
-      - name: Install CMake
-        uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.31.0"
-
-      # Explicitly initialize the Visual C++ build environment.
-      - name: Set up MSVC
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
-      - name: Show build tools
+      - name: Configure Windows x64
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DRESONANZ_BUILD_PLUGIN=ON -DBUILD_TESTING=ON
+      - name: Compile VST3 and DSP tests
+        run: cmake --build build --config Release --parallel 2
+      - name: Test physical models
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package VST3 bundle
         shell: pwsh
         run: |
-          cmake --version
-          cmake --help
-
-      - name: Configure
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-
-      - name: Build VST3 and Standalone
-        run: cmake --build build --config Release --parallel
-
-      - name: Upload VST3
+          $ErrorActionPreference = 'Stop'
+          $plugin = 'build/ResonanzDrums_artefacts/Release/VST3/Resonanz-Drums.vst3'
+          $binary = Join-Path $plugin 'Contents/x86_64-win/Resonanz-Drums.vst3'
+          if (!(Test-Path $binary)) { throw "Compiled VST3 binary not found: $binary" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Path $plugin -Destination dist -Recurse
+          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md -Destination dist
+          Compress-Archive -Path dist/* -DestinationPath Resonanz-Drums-Windows-x64.zip
+      - name: Upload installable Windows plugin
         uses: actions/upload-artifact@v4
         with:
-          name: Resonanz-Drums-VST3-Windows
-          path: build/ResonanzDrums_artefacts/Release/VST3/
+          name: Resonanz-Drums-Windows-x64
+          path: Resonanz-Drums-Windows-x64.zip
           if-no-files-found: error
-
-      - name: Upload Standalone
-        uses: actions/upload-artifact@v4
-        with:
-          name: Resonanz-Drums-Standalone-Windows
-          path: build/ResonanzDrums_artefacts/Release/Standalone/
-          if-no-files-found: error
+          retention-days: 30
