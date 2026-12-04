@@ -27,6 +27,8 @@ public:
     void noteOn(int midiNote, float velocity) noexcept;
     void trigger(Instrument instrument, float velocity) noexcept;
     StereoSample nextSample() noexcept;
+    // Same as nextSample, but also writes each instrument's own stereo signal (for per-instrument EQ/compression).
+    StereoSample nextSample(std::array<StereoSample, instrumentCount>& perInstrument) noexcept;
     std::size_t activeVoices() const noexcept;
     static int instrumentForNote(int note) noexcept;
 private:

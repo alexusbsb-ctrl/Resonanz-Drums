@@ -88,6 +88,18 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
         levels[i].setName(juce::String(names[i]) + " level");
         levels[i].setDoubleClickReturnValue(true, i == 0 ? 0.8 : i < 4 ? 0.7 : i == 9 ? 0.6 : i == 10 ? 0.45 : 0.5);
         levelAttachments[i] = std::make_unique<Attachment>(processor.parameters, processor.levelIds[i], levels[i]);
+        setupSlider(eqs[i]);
+        eqs[i].setWantsKeyboardFocus(false);
+        eqs[i].setName(juce::String(names[i]) + " EQ");
+        eqs[i].setTooltip("EQ: esquerda = mais grave, direita = mais agudo");
+        eqs[i].setDoubleClickReturnValue(true, 0.0);
+        eqAttachments[i] = std::make_unique<Attachment>(processor.parameters, processor.eqIds[i], eqs[i]);
+        setupSlider(comps[i]);
+        comps[i].setWantsKeyboardFocus(false);
+        comps[i].setName(juce::String(names[i]) + " compressor");
+        comps[i].setTooltip("Compressor: comprime e da mais volume e corpo ao som");
+        comps[i].setDoubleClickReturnValue(true, 0.0);
+        compAttachments[i] = std::make_unique<Attachment>(processor.parameters, processor.compIds[i], comps[i]);
     }
     constexpr std::array<const char*, 5> ids {"tuning", "decay", "strike", "sensitivity", "master"};
     constexpr std::array<const char*, 5> labels {"TUNING", "DECAY", "STRIKE", "SENSITIVITY", "MASTER"};
@@ -116,7 +128,7 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
     pianoKeyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, resonanz::ui::Palette::accent().withAlpha(0.35f));
     pianoKeyboard.setColour(juce::MidiKeyboardComponent::textLabelColourId, juce::Colour(0xff2a1a10));
     addAndMakeVisible(pianoKeyboard);
-    setSize(1100, 720);
+    setSize(1100, 912);
     setResizable(false, false);
     setWantsKeyboardFocus(true);
     juce::Component::SafePointer<ResonanzDrumsEditor> safe(this);
@@ -184,7 +196,7 @@ void ResonanzDrumsEditor::paint(juce::Graphics& g)
     g.setColour(Palette::muted());
     g.setFont(juce::FontOptions(13.0f));
     g.drawText("PHYSICAL MODELLING  /  MODAL PERCUSSION", 30, 69, 660, 24, juce::Justification::centredLeft);
-    g.drawText("VST3  •  1.3.0", getWidth() - 180, 72, 150, 20, juce::Justification::centredRight);
+    g.drawText("VST3  •  1.4.0", getWidth() - 180, 72, 150, 20, juce::Justification::centredRight);
     g.setColour(Palette::track());
     g.drawHorizontalLine(109, 28.0f, static_cast<float>(getWidth() - 28));
     const int cellWidth = (getWidth() - 56) / static_cast<int>(resonanz::instrumentCount);
@@ -192,21 +204,24 @@ void ResonanzDrumsEditor::paint(juce::Graphics& g)
     {
         const int x = 28 + i * cellWidth;
         g.setColour(Palette::panel());
-        g.fillRoundedRectangle(static_cast<float>(x + 3), 132.0f, static_cast<float>(cellWidth - 6), 228.0f, 6.0f);
+        g.fillRoundedRectangle(static_cast<float>(x + 3), 132.0f, static_cast<float>(cellWidth - 6), 420.0f, 6.0f);
         g.setColour(Palette::track());
-        g.drawRoundedRectangle(static_cast<float>(x + 3), 132.0f, static_cast<float>(cellWidth - 6), 228.0f, 6.0f, 1.0f);
+        g.drawRoundedRectangle(static_cast<float>(x + 3), 132.0f, static_cast<float>(cellWidth - 6), 420.0f, 6.0f, 1.0f);
         g.setColour(Palette::muted());
         g.drawText("LEVEL", x, 317, cellWidth, 22, juce::Justification::centred);
+        g.drawText("EQ", x, 413, cellWidth, 18, juce::Justification::centred);
+        g.drawText("GRAVE  AGUDO", x, 431, cellWidth, 14, juce::Justification::centred);
+        g.drawText("COMP", x, 529, cellWidth, 22, juce::Justification::centred);
     }
     g.setColour(Palette::track());
-    g.drawHorizontalLine(385, 28.0f, static_cast<float>(getWidth() - 28));
+    g.drawHorizontalLine(577, 28.0f, static_cast<float>(getWidth() - 28));
     g.setColour(Palette::muted());
     g.setColour(Palette::track());
-    g.drawHorizontalLine(546, 28.0f, static_cast<float>(getWidth() - 28));
+    g.drawHorizontalLine(738, 28.0f, static_cast<float>(getWidth() - 28));
     g.setColour(Palette::muted());
-    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2  CLAP D#1  SHAKER F#2  SPLASH G2", 30, 552, getWidth() - 60, 20, juce::Justification::centredLeft);
-    g.drawText("TECLADO: A S D F G H J K  Z X C  (clique no plugin para ativar)", 30, 688, 560, 22, juce::Justification::centredLeft);
-    g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 688, 230, 22, juce::Justification::centredRight);
+    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2  CLAP D#1  SHAKER F#2  SPLASH G2", 30, 744, getWidth() - 60, 20, juce::Justification::centredLeft);
+    g.drawText("TECLADO: A S D F G H J K  Z X C  (clique no plugin para ativar)", 30, 880, 560, 22, juce::Justification::centredLeft);
+    g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 880, 230, 22, juce::Justification::centredRight);
 }
 void ResonanzDrumsEditor::resized()
 {
@@ -219,14 +234,16 @@ void ResonanzDrumsEditor::resized()
         pads[i].setBounds(x + 9, 144, cellWidth - 18, 48);
         midiLabels[i].setBounds(x + 4, 196, cellWidth - 8, 24);
         levels[i].setBounds(x + 9, 222, cellWidth - 18, 92);
+        eqs[i].setBounds(x + 9, 340, cellWidth - 18, 72);
+        comps[i].setBounds(x + 9, 450, cellWidth - 18, 78);
     }
     const int groupWidth = (getWidth() - 120) / static_cast<int>(globalControls.size());
     for (std::size_t i = 0; i < globalControls.size(); ++i)
     {
         const int x = 60 + static_cast<int>(i) * groupWidth;
-        globalLabels[i].setBounds(x, 400, groupWidth, 24);
-        globalControls[i].setBounds(x + (groupWidth - 112) / 2, 426, 112, 108);
+        globalLabels[i].setBounds(x, 592, groupWidth, 24);
+        globalControls[i].setBounds(x + (groupWidth - 112) / 2, 618, 112, 108);
     }
-    pianoKeyboard.setBounds(28, 576, getWidth() - 56, 106);
+    pianoKeyboard.setBounds(28, 768, getWidth() - 56, 106);
     pianoKeyboard.setKeyWidth(static_cast<float>(getWidth() - 56) / 15.0f);
 }

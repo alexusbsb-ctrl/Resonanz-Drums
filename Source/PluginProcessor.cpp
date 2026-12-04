@@ -6,6 +6,11 @@
 const std::array<const char*, resonanz::instrumentCount> ResonanzDrumsProcessor::levelIds
     { "kickLevel", "snareLevel", "lowTomLevel", "highTomLevel", "closedHatLevel", "openHatLevel", "crashLevel", "rideLevel", "splashLevel", "clapLevel", "shakerLevel" };
 
+const std::array<const char*, resonanz::instrumentCount> ResonanzDrumsProcessor::eqIds
+    { "kickEq", "snareEq", "lowTomEq", "highTomEq", "closedHatEq", "openHatEq", "crashEq", "rideEq", "splashEq", "clapEq", "shakerEq" };
+const std::array<const char*, resonanz::instrumentCount> ResonanzDrumsProcessor::compIds
+    { "kickComp", "snareComp", "lowTomComp", "highTomComp", "closedHatComp", "openHatComp", "crashComp", "rideComp", "splashComp", "clapComp", "shakerComp" };
+
 juce::AudioProcessorValueTreeState::ParameterLayout ResonanzDrumsProcessor::createParameters()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
@@ -26,6 +31,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout ResonanzDrumsProcessor::crea
     {
         layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {levelIds[i], 1}, names[i],
                    juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), defaults[i]));
+        const juce::String base = juce::String(names[i]).upToLastOccurrenceOf(" level", false, false);
+        layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {eqIds[i], 1}, base + " EQ (bass-treble)",
+                   juce::NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0f));
+        layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {compIds[i], 1}, base + " compressor",
+                   juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.0f));
     }
     return layout;
 }
@@ -39,12 +49,17 @@ ResonanzDrumsProcessor::ResonanzDrumsProcessor()
     sensitivityValue = parameters.getRawParameterValue("sensitivity");
     masterValue = parameters.getRawParameterValue("master");
     for (std::size_t i = 0; i < levelValues.size(); ++i)
-    { levelValues[i] = parameters.getRawParameterValue(levelIds[i]); }
+    {
+        levelValues[i] = parameters.getRawParameterValue(levelIds[i]);
+        eqValues[i] = parameters.getRawParameterValue(eqIds[i]);
+        compValues[i] = parameters.getRawParameterValue(compIds[i]);
+    }
 }
 void ResonanzDrumsProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     juce::ignoreUnused(samplesPerBlock);
     engine.prepare(sampleRate);
+    for (auto& strip : strips) { strip.prepare(sampleRate); }
     pendingPads.store(0, std::memory_order_relaxed);
     masterGain.reset(sampleRate, 0.02);
     masterGain.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(masterValue->load()));
@@ -52,6 +67,7 @@ void ResonanzDrumsProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
 void ResonanzDrumsProcessor::releaseResources()
 {
     engine.reset();
+    for (auto& strip : strips) { strip.reset(); }
     pendingPads.store(0, std::memory_order_relaxed);
 }
 bool ResonanzDrumsProcessor::isBusesLayoutSupported(const BusesLayout& layout) const
@@ -75,6 +91,11 @@ void ResonanzDrumsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     values.sensitivity = sensitivityValue->load();
     for (std::size_t i = 0; i < levelValues.size(); ++i) { values.levels[i] = levelValues[i]->load(); }
     engine.setParameters(values);
+    for (std::size_t i = 0; i < strips.size(); ++i)
+    {
+        strips[i].setEq(eqValues[i]->load());
+        strips[i].setCompression(compValues[i]->load());
+    }
     masterGain.setTargetValue(juce::Decibels::decibelsToGain(masterValue->load()));
     const auto pads = pendingPads.exchange(0, std::memory_order_relaxed);
     for (std::size_t i = 0; i < resonanz::instrumentCount; ++i)
@@ -92,7 +113,14 @@ void ResonanzDrumsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     {
         for (; rendered < end; ++rendered)
         {
-            const auto sample = engine.nextSample();
+            engine.nextSample(buses);
+            resonanz::StereoSample sample;
+            for (std::size_t i = 0; i < buses.size(); ++i)
+            {
+                const auto processed = strips[i].process(buses[i]);
+                sample.left += processed.left;
+                sample.right += processed.right;
+            }
             const float gain = masterGain.getNextValue();
             // Smooth saturation is a bounded safety stage, not an output normalization AGC.
             left[rendered] = std::tanh(sample.left * gain);

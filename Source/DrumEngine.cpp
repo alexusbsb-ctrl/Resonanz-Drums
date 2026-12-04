@@ -172,6 +172,12 @@ void DrumEngine::trigger(Instrument instrument, float velocity) noexcept
 }
 StereoSample DrumEngine::nextSample() noexcept
 {
+    std::array<StereoSample, instrumentCount> unused {};
+    return nextSample(unused);
+}
+StereoSample DrumEngine::nextSample(std::array<StereoSample, instrumentCount>& perInstrument) noexcept
+{
+    for (auto& bus : perInstrument) { bus = {}; }
     double left = 0.0, right = 0.0;
     for (auto& voice : voices)
     {
@@ -202,6 +208,9 @@ StereoSample DrumEngine::nextSample() noexcept
         voice.energy = static_cast<float>(0.995 * voice.energy + 0.005 * std::abs(value));
         left += value * voice.panLeft;
         right += value * voice.panRight;
+        auto& bus = perInstrument[static_cast<std::size_t>(voice.instrument)];
+        bus.left += static_cast<float>(value * voice.panLeft);
+        bus.right += static_cast<float>(value * voice.panRight);
         --voice.remainingSamples;
         if (voice.remainingSamples == 0 || voice.choke < 0.0001) { voice.active = false; }
     }

@@ -42,6 +42,10 @@ private:
     std::array<juce::Slider, resonanz::instrumentCount> levels;
     std::array<juce::Label, resonanz::instrumentCount> midiLabels;
     std::array<std::unique_ptr<Attachment>, resonanz::instrumentCount> levelAttachments;
+    std::array<juce::Slider, resonanz::instrumentCount> eqs;
+    std::array<juce::Slider, resonanz::instrumentCount> comps;
+    std::array<std::unique_ptr<Attachment>, resonanz::instrumentCount> eqAttachments;
+    std::array<std::unique_ptr<Attachment>, resonanz::instrumentCount> compAttachments;
     class DrumKeyboard final : public juce::MidiKeyboardComponent
     {
     public:
