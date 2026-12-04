@@ -20,10 +20,10 @@ public:
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 7.0; }
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram(int) override {}
-    const juce::String getProgramName(int) override { return "Physical Kit"; }
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentPreset; }
+    void setCurrentProgram(int index) override;
+    const juce::String getProgramName(int index) override;
     void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
@@ -39,6 +39,7 @@ private:
     std::atomic<float>* strikeValue = nullptr;
     std::atomic<float>* masterValue = nullptr;
     std::atomic<unsigned int> pendingPads {0};
+    int currentPreset = 0;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> masterGain;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ResonanzDrumsProcessor)
 };

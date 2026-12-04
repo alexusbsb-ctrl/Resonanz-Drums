@@ -119,3 +119,47 @@ void ResonanzDrumsProcessor::setStateInformation(const void* data, int size)
 }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 { return new ResonanzDrumsProcessor(); }
+
+namespace
+{
+struct Preset
+{
+    const char* name;
+    float tuning, decay, strike, master;
+    std::array<float, resonanz::instrumentCount> levels;
+};
+// Presets only move existing parameters; the synthesis engine is untouched.
+constexpr std::array<Preset, 4> presets {{
+    { "Studio Classic", 0.0f, 1.00f, 0.50f, -3.0f, {0.80f,0.70f,0.70f,0.70f,0.50f,0.50f,0.50f,0.50f} },
+    { "Rock Arena",    -2.0f, 1.40f, 0.80f, -2.0f, {0.95f,0.85f,0.80f,0.75f,0.45f,0.55f,0.65f,0.45f} },
+    { "Jazz Brush",     3.0f, 0.70f, 0.20f, -5.0f, {0.55f,0.60f,0.55f,0.55f,0.50f,0.40f,0.40f,0.70f} },
+    { "Tight Funk",     1.5f, 0.45f, 0.65f, -3.0f, {0.85f,0.90f,0.60f,0.60f,0.65f,0.45f,0.40f,0.45f} },
+}};
+}
+int ResonanzDrumsProcessor::getNumPrograms() { return static_cast<int>(presets.size()); }
+const juce::String ResonanzDrumsProcessor::getProgramName(int index)
+{
+    return juce::isPositiveAndBelow(index, static_cast<int>(presets.size())) ? presets[static_cast<std::size_t>(index)].name : "";
+}
+void ResonanzDrumsProcessor::setCurrentProgram(int index)
+{
+    if (! juce::isPositiveAndBelow(index, static_cast<int>(presets.size())))
+        return;
+    currentPreset = index;
+    const auto& preset = presets[static_cast<std::size_t>(index)];
+    auto set = [this](const char* id, float value)
+    {
+        if (auto* p = parameters.getParameter(id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost(p->convertTo0to1(value));
+            p->endChangeGesture();
+        }
+    };
+    set("tuning", preset.tuning);
+    set("decay", preset.decay);
+    set("strike", preset.strike);
+    set("master", preset.master);
+    for (std::size_t i = 0; i < levelIds.size(); ++i)
+        set(levelIds[i], preset.levels[i]);
+}

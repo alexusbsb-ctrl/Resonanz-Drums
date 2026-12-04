@@ -7,12 +7,12 @@ namespace resonanz::ui
 {
 struct Palette
 {
-    static juce::Colour background() { return juce::Colour(0xff141817); }
-    static juce::Colour panel() { return juce::Colour(0xff202724); }
+    static juce::Colour background() { return juce::Colour(0xff0d0b0a); }
+    static juce::Colour panel() { return juce::Colour(0xc0141010); }
     static juce::Colour foreground() { return juce::Colour(0xffeef3ef); }
-    static juce::Colour muted() { return juce::Colour(0xff9dafA4); }
-    static juce::Colour accent() { return juce::Colour(0xffb8ed71); }
-    static juce::Colour track() { return juce::Colour(0xff39463e); }
+    static juce::Colour muted() { return juce::Colour(0xffc9b8a8); }
+    static juce::Colour accent() { return juce::Colour(0xffff7a1a); }
+    static juce::Colour track() { return juce::Colour(0xff4a3a30); }
 };
 class InstrumentLookAndFeel final : public juce::LookAndFeel_V4
 {
@@ -28,7 +28,13 @@ public:
     ~ResonanzDrumsEditor() override;
     void paint(juce::Graphics&) override;
     void resized() override;
+    bool keyPressed(const juce::KeyPress&) override;
+    bool keyStateChanged(bool isKeyDown) override;
+    void mouseDown(const juce::MouseEvent&) override;
 private:
+    static constexpr std::array<char, resonanz::instrumentCount> keyMap {'A','S','D','F','G','H','J','K'};
+    std::array<bool, resonanz::instrumentCount> keyHeld {};
+    void triggerFromKeyboard(std::size_t index);
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     ResonanzDrumsProcessor& processor;
     resonanz::ui::InstrumentLookAndFeel lookAndFeel;
@@ -36,6 +42,9 @@ private:
     std::array<juce::Slider, resonanz::instrumentCount> levels;
     std::array<juce::Label, resonanz::instrumentCount> midiLabels;
     std::array<std::unique_ptr<Attachment>, resonanz::instrumentCount> levelAttachments;
+    juce::Image background;
+    juce::ComboBox presetBox;
+    juce::Label presetLabel;
     std::array<juce::Slider, 4> globalControls;
     std::array<juce::Label, 4> globalLabels;
     std::array<std::unique_ptr<Attachment>, 4> globalAttachments;

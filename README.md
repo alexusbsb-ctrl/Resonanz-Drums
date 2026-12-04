@@ -84,6 +84,27 @@ Aceita notas em qualquer canal MIDI. Canal 10 é a convenção General MIDI, mas
 
 Notas fora desse mapa são ignoradas. Notas alternativas de um mesmo grupo acionam o mesmo modelo, não novos instrumentos. Note Off não interrompe percussões; CC 120 e CC 123 desligam todas as vozes. O chimbal fechado/pedal abafa as vozes de chimbal aberto em aproximadamente 25–34 ms.
 
+## Tocar pelo teclado do computador
+
+Clique em qualquer parte do plugin para ativá-lo e use as teclas:
+
+| Tecla | A | S | D | F | G | H | J | K |
+|---|---|---|---|---|---|---|---|---|
+| Peça | Kick | Snare | Low Tom | High Tom | Closed Hat | Open Hat | Crash | Ride |
+
+Segurar a tecla não repete o golpe. Alguns DAWs reservam teclas para atalhos; se uma tecla não responder, desative o atalho do DAW ou o "teclado MIDI virtual" dele.
+
+## Presets
+
+Escolha no menu PRESET, no topo do plugin (ou na lista de presets do DAW):
+
+- **Studio Classic**: o som original, equilibrado.
+- **Rock Arena**: afinação mais grave, golpe forte e ressonância longa.
+- **Jazz Brush**: afinação aguda, golpe suave, ride em destaque.
+- **Tight Funk**: curto e seco, caixa e chimbal à frente.
+
+Os presets só ajustam os controles existentes; o motor de som é o mesmo.
+
 ## Controles
 
 | Controle | Faixa | Efeito |
