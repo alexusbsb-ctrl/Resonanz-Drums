@@ -106,7 +106,16 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
     globalControls[0].setTextValueSuffix(" st");
     globalControls[1].setTextValueSuffix(" x");
     globalControls[3].setTextValueSuffix(" dB");
-    setSize(940, 580);
+    pianoKeyboard.setAvailableRange(35, 59);
+    pianoKeyboard.setLowestVisibleKey(35);
+    pianoKeyboard.setVelocity(0.85f, true);
+    pianoKeyboard.setScrollButtonsVisible(false);
+    pianoKeyboard.setWantsKeyboardFocus(false);
+    pianoKeyboard.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, resonanz::ui::Palette::accent());
+    pianoKeyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, resonanz::ui::Palette::accent().withAlpha(0.35f));
+    pianoKeyboard.setColour(juce::MidiKeyboardComponent::textLabelColourId, juce::Colour(0xff2a1a10));
+    addAndMakeVisible(pianoKeyboard);
+    setSize(940, 720);
     setResizable(false, false);
     setWantsKeyboardFocus(true);
     juce::Component::SafePointer<ResonanzDrumsEditor> safe(this);
@@ -142,6 +151,17 @@ bool ResonanzDrumsEditor::keyStateChanged(bool)
         handled = handled || down;
     }
     return handled;
+}
+juce::String ResonanzDrumsEditor::DrumKeyboard::getWhiteNoteText(int note)
+{
+    switch (note)
+    {
+        case 36: return "KICK";
+        case 38: return "SNR";
+        case 43: return "LTOM";
+        case 48: return "HTOM";
+        default: return note % 12 == 0 ? juce::MidiMessage::getMidiNoteName(note, true, true, 3) : juce::String();
+    }
 }
 ResonanzDrumsEditor::~ResonanzDrumsEditor() { setLookAndFeel(nullptr); }
 void ResonanzDrumsEditor::paint(juce::Graphics& g)
@@ -180,8 +200,12 @@ void ResonanzDrumsEditor::paint(juce::Graphics& g)
     g.setColour(Palette::track());
     g.drawHorizontalLine(385, 28.0f, static_cast<float>(getWidth() - 28));
     g.setColour(Palette::muted());
-    g.drawText("TECLADO: A S D F G H J K  (clique no plugin para ativar)", 30, 544, 560, 22, juce::Justification::centredLeft);
-    g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 544, 230, 22, juce::Justification::centredRight);
+    g.setColour(Palette::track());
+    g.drawHorizontalLine(546, 28.0f, static_cast<float>(getWidth() - 28));
+    g.setColour(Palette::muted());
+    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2", 30, 552, getWidth() - 60, 20, juce::Justification::centredLeft);
+    g.drawText("TECLADO: A S D F G H J K  (clique no plugin para ativar)", 30, 688, 560, 22, juce::Justification::centredLeft);
+    g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 688, 230, 22, juce::Justification::centredRight);
 }
 void ResonanzDrumsEditor::resized()
 {
@@ -202,4 +226,6 @@ void ResonanzDrumsEditor::resized()
         globalLabels[i].setBounds(x, 400, groupWidth, 24);
         globalControls[i].setBounds(x + (groupWidth - 112) / 2, 426, 112, 108);
     }
+    pianoKeyboard.setBounds(28, 576, getWidth() - 56, 106);
+    pianoKeyboard.setKeyWidth(static_cast<float>(getWidth() - 56) / 15.0f);
 }

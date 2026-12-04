@@ -28,6 +28,7 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
     void queuePad(std::size_t index) noexcept;
+    juce::MidiKeyboardState keyboardState; // on-screen piano keyboard
     juce::AudioProcessorValueTreeState parameters;
     static const std::array<const char*, resonanz::instrumentCount> levelIds;
 private:

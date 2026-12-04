@@ -42,6 +42,13 @@ private:
     std::array<juce::Slider, resonanz::instrumentCount> levels;
     std::array<juce::Label, resonanz::instrumentCount> midiLabels;
     std::array<std::unique_ptr<Attachment>, resonanz::instrumentCount> levelAttachments;
+    class DrumKeyboard final : public juce::MidiKeyboardComponent
+    {
+    public:
+        using juce::MidiKeyboardComponent::MidiKeyboardComponent;
+        juce::String getWhiteNoteText(int note) override;
+    };
+    DrumKeyboard pianoKeyboard { processor.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard };
     juce::Image background;
     juce::ComboBox presetBox;
     juce::Label presetLabel;

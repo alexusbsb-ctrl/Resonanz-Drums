@@ -79,6 +79,7 @@ void ResonanzDrumsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         { engine.trigger(static_cast<resonanz::Instrument>(i), 0.85f); }
     }
     const int sampleCount = buffer.getNumSamples();
+    keyboardState.processNextMidiBuffer(midi, 0, sampleCount, true);
     if (buffer.getNumChannels() < 2) { midi.clear(); return; }
     auto* left = buffer.getWritePointer(0);
     auto* right = buffer.getWritePointer(1);

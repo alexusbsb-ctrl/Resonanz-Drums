@@ -150,3 +150,9 @@ Esta entrega é código aberto sob **GNU AGPL v3**, cujo texto está em `LICENSE
 A modalidade aberta **não exige a compra de JUCE**, desde que as obrigações aplicáveis da AGPL sejam cumpridas, inclusive disponibilização do código correspondente ao distribuir versões do plugin. Para uso/distribuição proprietária, consulte a licença comercial JUCE e obtenha os direitos necessários para todo o código envolvido; adquirir JUCE, por si só, não altera a licença deste projeto. Este pacote não concede uma licença proprietária alternativa.
 
 Sem garantia. Antes de distribuir comercialmente, examine também os termos do SDK VST3 e demais dependências na revisão do JUCE utilizada. Nomes e marcas de terceiros pertencem a seus respectivos titulares.
+
+## Teclado de piano na tela
+
+Na parte de baixo do plugin há um teclado de piano (notas 35 a 59, padrão General MIDI). Clique nas teclas para tocar:
+Kick C1 (36), Snare D1 (38), Closed Hat F#1 (42), Low Tom G1 (43), Open Hat A#1 (46), High Tom C2 (48), Crash C#2 (49), Ride D#2 (51).
+Clicar mais embaixo na tecla toca mais forte. As notas tocadas por um teclado MIDI externo também acendem as teclas na tela.
