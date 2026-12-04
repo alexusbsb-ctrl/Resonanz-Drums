@@ -128,7 +128,7 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
     pianoKeyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, resonanz::ui::Palette::accent().withAlpha(0.35f));
     pianoKeyboard.setColour(juce::MidiKeyboardComponent::textLabelColourId, juce::Colour(0xff2a1a10));
     addAndMakeVisible(pianoKeyboard);
-    setSize(1100, 912);
+    setSize(1100, 684);
     setResizable(false, false);
     setWantsKeyboardFocus(true);
     juce::Component::SafePointer<ResonanzDrumsEditor> safe(this);
@@ -188,62 +188,62 @@ void ResonanzDrumsEditor::paint(juce::Graphics& g)
     g.setGradientFill(shade);
     g.fillAll();
     g.setColour(Palette::accent());
-    g.setFont(juce::FontOptions("Segoe UI", 30.0f, juce::Font::bold));
+    g.setFont(juce::FontOptions("Segoe UI", 26.0f, juce::Font::bold));
     g.setColour(Palette::foreground());
-    g.drawText("Resonanz-", 28, 22, 160, 44, juce::Justification::centredLeft);
+    g.drawText("Resonanz", 28, 14, 140, 38, juce::Justification::centredLeft);
     g.setColour(Palette::accent());
-    g.drawText("Drums", 172, 22, 200, 44, juce::Justification::centredLeft);
+    g.drawText("Drums", 158, 14, 200, 38, juce::Justification::centredLeft);
     g.setColour(Palette::muted());
-    g.setFont(juce::FontOptions(13.0f));
-    g.drawText("PHYSICAL MODELLING  /  MODAL PERCUSSION", 30, 69, 660, 24, juce::Justification::centredLeft);
-    g.drawText("VST3  •  1.4.0", getWidth() - 180, 72, 150, 20, juce::Justification::centredRight);
+    g.setFont(juce::FontOptions(12.0f));
+    g.drawText("PHYSICAL MODELLING  /  MODAL PERCUSSION", 30, 50, 660, 20, juce::Justification::centredLeft);
+    g.drawText("VST3  •  1.4.0", getWidth() - 180, 54, 150, 18, juce::Justification::centredRight);
     g.setColour(Palette::track());
-    g.drawHorizontalLine(109, 28.0f, static_cast<float>(getWidth() - 28));
+    g.drawHorizontalLine(82, 28.0f, static_cast<float>(getWidth() - 28));
     const int cellWidth = (getWidth() - 56) / static_cast<int>(resonanz::instrumentCount);
     for (int i = 0; i < static_cast<int>(resonanz::instrumentCount); ++i)
     {
         const int x = 28 + i * cellWidth;
         g.setColour(Palette::panel());
-        g.fillRoundedRectangle(static_cast<float>(x + 3), 132.0f, static_cast<float>(cellWidth - 6), 420.0f, 6.0f);
+        g.fillRoundedRectangle(static_cast<float>(x + 3), 99.0f, static_cast<float>(cellWidth - 6), 315.0f, 6.0f);
         g.setColour(Palette::track());
-        g.drawRoundedRectangle(static_cast<float>(x + 3), 132.0f, static_cast<float>(cellWidth - 6), 420.0f, 6.0f, 1.0f);
+        g.drawRoundedRectangle(static_cast<float>(x + 3), 99.0f, static_cast<float>(cellWidth - 6), 315.0f, 6.0f, 1.0f);
         g.setColour(Palette::muted());
-        g.drawText("LEVEL", x, 317, cellWidth, 22, juce::Justification::centred);
-        g.drawText("EQ", x, 413, cellWidth, 18, juce::Justification::centred);
-        g.drawText("GRAVE  AGUDO", x, 431, cellWidth, 14, juce::Justification::centred);
-        g.drawText("COMP", x, 529, cellWidth, 22, juce::Justification::centred);
+        g.drawText("LEVEL", x, 237, cellWidth, 17, juce::Justification::centred);
+        g.drawText("EQ", x, 310, cellWidth, 14, juce::Justification::centred);
+        g.drawText("GRAVE  AGUDO", x, 323, cellWidth, 11, juce::Justification::centred);
+        g.drawText("COMP", x, 397, cellWidth, 17, juce::Justification::centred);
     }
     g.setColour(Palette::track());
-    g.drawHorizontalLine(577, 28.0f, static_cast<float>(getWidth() - 28));
+    g.drawHorizontalLine(433, 28.0f, static_cast<float>(getWidth() - 28));
     g.setColour(Palette::muted());
     g.setColour(Palette::track());
-    g.drawHorizontalLine(738, 28.0f, static_cast<float>(getWidth() - 28));
+    g.drawHorizontalLine(553, 28.0f, static_cast<float>(getWidth() - 28));
     g.setColour(Palette::muted());
-    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2  CLAP D#1  SHAKER F#2  SPLASH G2", 30, 744, getWidth() - 60, 20, juce::Justification::centredLeft);
-    g.drawText("TECLADO: A S D F G H J K  Z X C  (clique no plugin para ativar)", 30, 880, 560, 22, juce::Justification::centredLeft);
-    g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 880, 230, 22, juce::Justification::centredRight);
+    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2  CLAP D#1  SHAKER F#2  SPLASH G2", 30, 558, getWidth() - 60, 16, juce::Justification::centredLeft);
+    g.drawText("TECLADO: A S D F G H J K  Z X C  (clique no plugin para ativar)", 30, 660, 560, 20, juce::Justification::centredLeft);
+    g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 660, 230, 20, juce::Justification::centredRight);
 }
 void ResonanzDrumsEditor::resized()
 {
-    presetLabel.setBounds(getWidth() - 330, 32, 70, 28);
-    presetBox.setBounds(getWidth() - 254, 32, 226, 28);
+    presetLabel.setBounds(getWidth() - 330, 22, 70, 26);
+    presetBox.setBounds(getWidth() - 254, 22, 226, 26);
     const int cellWidth = (getWidth() - 56) / static_cast<int>(resonanz::instrumentCount);
     for (std::size_t i = 0; i < pads.size(); ++i)
     {
         const int x = 28 + static_cast<int>(i) * cellWidth;
-        pads[i].setBounds(x + 9, 144, cellWidth - 18, 48);
-        midiLabels[i].setBounds(x + 4, 196, cellWidth - 8, 24);
-        levels[i].setBounds(x + 9, 222, cellWidth - 18, 92);
-        eqs[i].setBounds(x + 9, 340, cellWidth - 18, 72);
-        comps[i].setBounds(x + 9, 450, cellWidth - 18, 78);
+        pads[i].setBounds(x + 9, 108, cellWidth - 18, 36);
+        midiLabels[i].setBounds(x + 4, 147, cellWidth - 8, 18);
+        levels[i].setBounds(x + 9, 166, cellWidth - 18, 69);
+        eqs[i].setBounds(x + 9, 255, cellWidth - 18, 54);
+        comps[i].setBounds(x + 9, 337, cellWidth - 18, 59);
     }
     const int groupWidth = (getWidth() - 120) / static_cast<int>(globalControls.size());
     for (std::size_t i = 0; i < globalControls.size(); ++i)
     {
         const int x = 60 + static_cast<int>(i) * groupWidth;
-        globalLabels[i].setBounds(x, 592, groupWidth, 24);
-        globalControls[i].setBounds(x + (groupWidth - 112) / 2, 618, 112, 108);
+        globalLabels[i].setBounds(x, 444, groupWidth, 18);
+        globalControls[i].setBounds(x + (groupWidth - 84) / 2, 463, 84, 81);
     }
-    pianoKeyboard.setBounds(28, 768, getWidth() - 56, 106);
+    pianoKeyboard.setBounds(28, 576, getWidth() - 56, 80);
     pianoKeyboard.setKeyWidth(static_cast<float>(getWidth() - 56) / 15.0f);
 }
