@@ -1,0 +1,44 @@
+#pragma once
+#include <JuceHeader.h>
+#include "DrumEngine.h"
+#include <array>
+#include <atomic>
+
+class ResonanzDrumsProcessor final : public juce::AudioProcessor
+{
+public:
+    ResonanzDrumsProcessor();
+    ~ResonanzDrumsProcessor() override = default;
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    bool isBusesLayoutSupported(const BusesLayout&) const override;
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 7.0; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram(int) override {}
+    const juce::String getProgramName(int) override { return "Physical Kit"; }
+    void changeProgramName(int, const juce::String&) override {}
+    void getStateInformation(juce::MemoryBlock&) override;
+    void setStateInformation(const void*, int) override;
+    void queuePad(std::size_t index) noexcept;
+    juce::AudioProcessorValueTreeState parameters;
+    static const std::array<const char*, resonanz::instrumentCount> levelIds;
+private:
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
+    resonanz::DrumEngine engine;
+    std::array<std::atomic<float>*, resonanz::instrumentCount> levelValues {};
+    std::atomic<float>* tuneValue = nullptr;
+    std::atomic<float>* decayValue = nullptr;
+    std::atomic<float>* strikeValue = nullptr;
+    std::atomic<float>* masterValue = nullptr;
+    std::atomic<unsigned int> pendingPads {0};
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> masterGain;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ResonanzDrumsProcessor)
+};

@@ -1,0 +1,172 @@
+#include "DrumEngine.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace resonanz
+{
+namespace
+{
+constexpr double pi = 3.14159265358979323846;
+// Circular membrane eigenfrequencies: roots of Bessel functions / first root.
+constexpr std::array<double, modeCount> membraneRatios
+    { 1.0, 1.5933, 2.1355, 2.2954, 2.6531, 2.9173, 3.1555, 3.5001, 3.5985, 3.6527, 4.0589, 4.2304 };
+// Inharmonic plate modes approximate a bent metallic cymbal rather than a harmonic oscillator.
+constexpr std::array<double, modeCount> plateRatios
+    { 1.0, 1.342, 1.927, 2.381, 2.997, 3.614, 4.127, 4.893, 5.721, 6.437, 7.319, 8.173 };
+struct Material { double fundamental, decaySeconds, noise, pan; bool metal; };
+constexpr std::array<Material, instrumentCount> materials {{
+    { 52.0, 0.62, 0.075, 0.0, false }, { 175.0, 0.32, 0.65, 0.0, false },
+    { 104.0, 0.62, 0.075, 0.28, false }, { 155.0, 0.48, 0.075, -0.28, false },
+    { 730.0, 0.075, 0.32, -0.25, true }, { 730.0, 0.72, 0.25, -0.25, true },
+    { 310.0, 2.6, 0.35, -0.42, true }, { 490.0, 1.6, 0.13, 0.42, true }
+}};
+float safeValue(float input, float fallback, float minimum, float maximum) noexcept
+{
+    return std::isfinite(input) ? std::clamp(input, minimum, maximum) : fallback;
+}
+}
+
+double DrumEngine::Mode::next() noexcept
+{
+    const double value = current;
+    const double updated = coefficient * current - radiusSquared * previous;
+    previous = current;
+    current = updated;
+    return value;
+}
+float DrumEngine::Voice::noise() noexcept
+{
+    randomState ^= randomState << 13;
+    randomState ^= randomState >> 17;
+    randomState ^= randomState << 5;
+    return static_cast<float>(static_cast<double>(randomState) / 2147483648.0 - 1.0);
+}
+void DrumEngine::prepare(double sampleRate) noexcept
+{
+    rate = std::isfinite(sampleRate) ? std::clamp(sampleRate, 8000.0, 192000.0) : 44100.0;
+    reset();
+}
+void DrumEngine::reset() noexcept
+{
+    for (auto& voice : voices) { voice = Voice {}; }
+    serial = 0;
+}
+void DrumEngine::setParameters(const Parameters& parameters) noexcept
+{
+    settings.tuning = safeValue(parameters.tuning, 1.0f, 0.5f, 2.0f);
+    settings.decay = safeValue(parameters.decay, 1.0f, 0.15f, 2.5f);
+    settings.strike = safeValue(parameters.strike, 0.5f, 0.0f, 1.0f);
+    for (std::size_t i = 0; i < instrumentCount; ++i)
+    { settings.levels[i] = safeValue(parameters.levels[i], 0.7f, 0.0f, 1.0f); }
+}
+int DrumEngine::instrumentForNote(int note) noexcept
+{
+    switch (note)
+    {
+        case 35: case 36: return 0;
+        case 38: case 40: return 1;
+        case 41: case 43: case 45: return 2;
+        case 47: case 48: case 50: return 3;
+        case 42: case 44: return 4;
+        case 46: return 5;
+        case 49: case 57: return 6;
+        case 51: case 59: return 7;
+        default: return -1;
+    }
+}
+void DrumEngine::noteOn(int midiNote, float velocity) noexcept
+{
+    const int index = instrumentForNote(midiNote);
+    if (index >= 0) { trigger(static_cast<Instrument>(index), velocity); }
+}
+void DrumEngine::trigger(Instrument instrument, float velocity) noexcept
+{
+    const auto index = static_cast<std::size_t>(instrument);
+    if (index >= instrumentCount || !std::isfinite(velocity) || velocity <= 0.0f) { return; }
+    if (instrument == Instrument::closedHat)
+    {
+        for (auto& voice : voices)
+        {
+            if (voice.active && voice.instrument == Instrument::openHat)
+            { voice.chokeDecay = std::exp(-6.907755 / (0.025 * rate)); }
+        }
+    }
+    auto* chosen = &voices.front();
+    for (auto& voice : voices)
+    {
+        if (!voice.active) { chosen = &voice; break; }
+        if (voice.energy < chosen->energy) { chosen = &voice; }
+    }
+    *chosen = Voice {};
+    auto& voice = *chosen;
+    const auto& material = materials[index];
+    const double amplitude = std::pow(std::min(velocity, 1.0f), 1.35f) * 0.62;
+    const double lifetime = material.decaySeconds * settings.decay;
+    const auto& ratios = material.metal ? plateRatios : membraneRatios;
+    voice.instrument = instrument;
+    voice.active = true;
+    voice.energy = static_cast<float>(amplitude);
+    voice.remainingSamples = static_cast<std::uint32_t>((lifetime + 0.1) * rate);
+    ++serial;
+    voice.randomState = (serial * 747796405u + 2891336453u) | 1u;
+    voice.panLeft = std::sqrt(0.5 * (1.0 - material.pan));
+    voice.panRight = std::sqrt(0.5 * (1.0 + material.pan));
+    double totalWeight = 0.0;
+    std::array<double, modeCount> weights {};
+    for (std::size_t i = 0; i < modeCount; ++i)
+    {
+        // Strike position / hardness changes the coupling into upper membrane/plate modes.
+        weights[i] = std::pow(static_cast<double>(i + 1), -(1.7 - settings.strike * 0.9));
+        totalWeight += weights[i];
+    }
+    for (std::size_t i = 0; i < modeCount; ++i)
+    {
+        auto& mode = voice.modes[i];
+        const double frequency = material.fundamental * settings.tuning * ratios[i];
+        // Never fold a high plate mode back through Nyquist; omit it instead.
+        if (frequency >= rate * 0.45) { continue; }
+        const double omega = 2.0 * pi * frequency / rate;
+        const double modalLifetime = lifetime / (1.0 + static_cast<double>(i) * (material.metal ? 0.1 : 0.23));
+        const double radius = std::exp(-6.907755 / (std::max(0.012, modalLifetime) * rate));
+        mode.coefficient = 2.0 * radius * std::cos(omega);
+        mode.radiusSquared = radius * radius;
+        mode.current = amplitude * weights[i] / totalWeight * std::sin(omega);
+    }
+    const double noiseLifetime = instrument == Instrument::snare ? lifetime * 0.85 :
+                                material.metal ? lifetime * 0.35 : 0.018;
+    voice.noiseEnvelope = amplitude * material.noise * (0.5 + settings.strike);
+    voice.noiseDecay = std::exp(-6.907755 / (std::max(0.01, noiseLifetime) * rate));
+    voice.lowPole = std::exp(-2.0 * pi * (material.metal ? 3000.0 : 950.0) / rate);
+    voice.highPole = std::exp(-2.0 * pi * std::min(10000.0, rate * 0.4) / rate);
+}
+StereoSample DrumEngine::nextSample() noexcept
+{
+    double left = 0.0, right = 0.0;
+    for (auto& voice : voices)
+    {
+        if (!voice.active) { continue; }
+        double value = 0.0;
+        for (auto& mode : voice.modes) { value += mode.next(); }
+        const double noise = voice.noise();
+        voice.lowNoise = (1.0 - voice.lowPole) * noise + voice.lowPole * voice.lowNoise;
+        voice.highNoise = (1.0 - voice.highPole) * noise + voice.highPole * voice.highNoise;
+        value += (voice.highNoise - voice.lowNoise) * voice.noiseEnvelope;
+        voice.noiseEnvelope *= voice.noiseDecay;
+        voice.choke *= voice.chokeDecay;
+        value *= voice.choke * settings.levels[static_cast<std::size_t>(voice.instrument)];
+        voice.energy = static_cast<float>(0.995 * voice.energy + 0.005 * std::abs(value));
+        left += value * voice.panLeft;
+        right += value * voice.panRight;
+        --voice.remainingSamples;
+        if (voice.remainingSamples == 0 || voice.choke < 0.0001) { voice.active = false; }
+    }
+    return { static_cast<float>(left), static_cast<float>(right) };
+}
+std::size_t DrumEngine::activeVoices() const noexcept
+{
+    std::size_t count = 0;
+    for (const auto& voice : voices) { if (voice.active) { ++count; } }
+    return count;
+}
+}

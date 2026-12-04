@@ -1,0 +1,57 @@
+#pragma once
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace resonanz
+{
+constexpr std::size_t instrumentCount = 8;
+constexpr std::size_t voiceCount = 32;
+constexpr std::size_t modeCount = 12;
+enum class Instrument : std::size_t { kick, snare, lowTom, highTom, closedHat, openHat, crash, ride };
+struct Parameters
+{
+    float tuning = 1.0f;
+    float decay = 1.0f;
+    float strike = 0.5f;
+    std::array<float, instrumentCount> levels { 0.8f, 0.7f, 0.7f, 0.7f, 0.5f, 0.5f, 0.5f, 0.5f };
+};
+struct StereoSample { float left = 0.0f; float right = 0.0f; };
+class DrumEngine
+{
+public:
+    void prepare(double sampleRate) noexcept;
+    void reset() noexcept;
+    void setParameters(const Parameters& parameters) noexcept;
+    void noteOn(int midiNote, float velocity) noexcept;
+    void trigger(Instrument instrument, float velocity) noexcept;
+    StereoSample nextSample() noexcept;
+    std::size_t activeVoices() const noexcept;
+    static int instrumentForNote(int note) noexcept;
+private:
+    struct Mode
+    {
+        double coefficient = 0.0, radiusSquared = 0.0;
+        double current = 0.0, previous = 0.0;
+        double next() noexcept;
+    };
+    struct Voice
+    {
+        std::array<Mode, modeCount> modes {};
+        Instrument instrument = Instrument::kick;
+        std::uint32_t randomState = 1;
+        double noiseEnvelope = 0.0, noiseDecay = 0.0, lowNoise = 0.0, highNoise = 0.0;
+        double lowPole = 0.0, highPole = 0.0;
+        double panLeft = 0.707, panRight = 0.707;
+        double choke = 1.0, chokeDecay = 1.0;
+        float energy = 0.0f;
+        std::uint32_t remainingSamples = 0;
+        bool active = false;
+        float noise() noexcept;
+    };
+    std::array<Voice, voiceCount> voices {};
+    Parameters settings {};
+    double rate = 44100.0;
+    std::uint32_t serial = 0;
+};
+}

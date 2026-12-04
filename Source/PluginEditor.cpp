@@ -1,0 +1,132 @@
+#include "PluginEditor.h"
+#include <cmath>
+
+namespace resonanz::ui
+{
+InstrumentLookAndFeel::InstrumentLookAndFeel()
+{
+    setColour(juce::Slider::textBoxTextColourId, Palette::foreground());
+    setColour(juce::Slider::textBoxBackgroundColourId, Palette::background());
+    setColour(juce::Slider::textBoxOutlineColourId, Palette::track());
+    setColour(juce::TextButton::buttonColourId, Palette::track());
+    setColour(juce::TextButton::buttonOnColourId, Palette::accent());
+    setColour(juce::TextButton::textColourOffId, Palette::foreground());
+    setColour(juce::Label::textColourId, Palette::muted());
+}
+void InstrumentLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
+                                            float position, float start, float end, juce::Slider& slider)
+{
+    juce::ignoreUnused(slider);
+    const auto bounds = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
+                        static_cast<float>(width), static_cast<float>(height)).reduced(9.0f);
+    const float radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f;
+    const float cx = bounds.getCentreX(), cy = bounds.getCentreY();
+    const float angle = start + position * (end - start);
+    juce::Path track, active;
+    track.addCentredArc(cx, cy, radius, radius, 0.0f, start, end, true);
+    active.addCentredArc(cx, cy, radius, radius, 0.0f, start, angle, true);
+    g.setColour(Palette::track());
+    g.strokePath(track, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(Palette::accent());
+    g.strokePath(active, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(Palette::background());
+    g.fillEllipse(cx - radius + 7.0f, cy - radius + 7.0f, (radius - 7.0f) * 2.0f, (radius - 7.0f) * 2.0f);
+    g.setColour(Palette::foreground());
+    g.drawLine(cx + std::sin(angle) * radius * 0.34f, cy - std::cos(angle) * radius * 0.34f,
+               cx + std::sin(angle) * radius * 0.67f, cy - std::cos(angle) * radius * 0.67f, 2.0f);
+}
+}
+void ResonanzDrumsEditor::setupSlider(juce::Slider& slider)
+{
+    slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 78, 22);
+    slider.setPopupDisplayEnabled(true, false, this);
+    addAndMakeVisible(slider);
+}
+ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
+    : AudioProcessorEditor(&p), processor(p)
+{
+    setLookAndFeel(&lookAndFeel);
+    constexpr std::array<const char*, resonanz::instrumentCount> names
+        { "KICK", "SNARE", "LOW TOM", "HIGH TOM", "CLOSED HAT", "OPEN HAT", "CRASH", "RIDE" };
+    constexpr std::array<int, resonanz::instrumentCount> notes {36,38,43,48,42,46,49,51};
+    for (std::size_t i = 0; i < pads.size(); ++i)
+    {
+        pads[i].setButtonText(names[i]);
+        pads[i].setTooltip("Disparar " + juce::String(names[i]));
+        pads[i].onClick = [this, i] { processor.queuePad(i); };
+        addAndMakeVisible(pads[i]);
+        midiLabels[i].setText("MIDI " + juce::String(notes[i]), juce::dontSendNotification);
+        midiLabels[i].setJustificationType(juce::Justification::centred);
+        addAndMakeVisible(midiLabels[i]);
+        setupSlider(levels[i]);
+        levels[i].setName(juce::String(names[i]) + " level");
+        levels[i].setDoubleClickReturnValue(true, i == 0 ? 0.8 : i < 4 ? 0.7 : 0.5);
+        levelAttachments[i] = std::make_unique<Attachment>(processor.parameters, processor.levelIds[i], levels[i]);
+    }
+    constexpr std::array<const char*, 4> ids {"tuning", "decay", "strike", "master"};
+    constexpr std::array<const char*, 4> labels {"TUNING", "DECAY", "STRIKE", "MASTER"};
+    constexpr std::array<double, 4> defaults {0.0, 1.0, 0.5, -3.0};
+    for (std::size_t i = 0; i < globalControls.size(); ++i)
+    {
+        setupSlider(globalControls[i]);
+        globalControls[i].setName(labels[i]);
+        globalControls[i].setDoubleClickReturnValue(true, defaults[i]);
+        globalAttachments[i] = std::make_unique<Attachment>(processor.parameters, ids[i], globalControls[i]);
+        globalLabels[i].setText(labels[i], juce::dontSendNotification);
+        globalLabels[i].setJustificationType(juce::Justification::centred);
+        addAndMakeVisible(globalLabels[i]);
+    }
+    globalControls[0].setTextValueSuffix(" st");
+    globalControls[1].setTextValueSuffix(" x");
+    globalControls[3].setTextValueSuffix(" dB");
+    setSize(940, 580);
+    setResizable(false, false);
+}
+ResonanzDrumsEditor::~ResonanzDrumsEditor() { setLookAndFeel(nullptr); }
+void ResonanzDrumsEditor::paint(juce::Graphics& g)
+{
+    using resonanz::ui::Palette;
+    g.fillAll(Palette::background());
+    g.setColour(Palette::accent());
+    g.setFont(juce::FontOptions("Segoe UI", 30.0f, juce::Font::bold));
+    g.drawText("Resonanz-Drums", 28, 22, 650, 44, juce::Justification::centredLeft);
+    g.setColour(Palette::muted());
+    g.setFont(juce::FontOptions(13.0f));
+    g.drawText("PHYSICAL MODELLING  /  MODAL PERCUSSION", 30, 69, 660, 24, juce::Justification::centredLeft);
+    g.drawText("VST3  •  1.0.0", getWidth() - 180, 34, 150, 24, juce::Justification::centredRight);
+    g.setColour(Palette::track());
+    g.drawHorizontalLine(109, 28.0f, static_cast<float>(getWidth() - 28));
+    const int cellWidth = (getWidth() - 56) / 8;
+    for (int i = 0; i < 8; ++i)
+    {
+        const int x = 28 + i * cellWidth;
+        g.setColour(Palette::panel());
+        g.fillRoundedRectangle(static_cast<float>(x + 3), 132.0f, static_cast<float>(cellWidth - 6), 228.0f, 6.0f);
+        g.setColour(Palette::muted());
+        g.drawText("LEVEL", x, 317, cellWidth, 22, juce::Justification::centred);
+    }
+    g.setColour(Palette::track());
+    g.drawHorizontalLine(385, 28.0f, static_cast<float>(getWidth() - 28));
+    g.setColour(Palette::muted());
+    g.drawText("MEMBRANE + METAL + SNARE WIRES", 30, 544, 560, 22, juce::Justification::centredLeft);
+    g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 544, 230, 22, juce::Justification::centredRight);
+}
+void ResonanzDrumsEditor::resized()
+{
+    const int cellWidth = (getWidth() - 56) / 8;
+    for (std::size_t i = 0; i < pads.size(); ++i)
+    {
+        const int x = 28 + static_cast<int>(i) * cellWidth;
+        pads[i].setBounds(x + 9, 144, cellWidth - 18, 48);
+        midiLabels[i].setBounds(x + 4, 196, cellWidth - 8, 24);
+        levels[i].setBounds(x + 9, 222, cellWidth - 18, 92);
+    }
+    const int groupWidth = (getWidth() - 220) / 4;
+    for (std::size_t i = 0; i < globalControls.size(); ++i)
+    {
+        const int x = 110 + static_cast<int>(i) * groupWidth;
+        globalLabels[i].setBounds(x, 400, groupWidth, 24);
+        globalControls[i].setBounds(x + (groupWidth - 112) / 2, 426, 112, 108);
+    }
+}
