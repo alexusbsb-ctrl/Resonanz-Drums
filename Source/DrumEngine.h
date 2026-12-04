@@ -5,16 +5,17 @@
 
 namespace resonanz
 {
-constexpr std::size_t instrumentCount = 8;
+constexpr std::size_t instrumentCount = 11;
 constexpr std::size_t voiceCount = 32;
 constexpr std::size_t modeCount = 12;
-enum class Instrument : std::size_t { kick, snare, lowTom, highTom, closedHat, openHat, crash, ride };
+enum class Instrument : std::size_t { kick, snare, lowTom, highTom, closedHat, openHat, crash, ride, splash, clap, shaker };
 struct Parameters
 {
     float tuning = 1.0f;
     float decay = 1.0f;
     float strike = 0.5f;
-    std::array<float, instrumentCount> levels { 0.8f, 0.7f, 0.7f, 0.7f, 0.5f, 0.5f, 0.5f, 0.5f };
+    float sensitivity = 0.5f; // 0 = soft response, 1 = instant, hard-hitting attack
+    std::array<float, instrumentCount> levels { 0.8f, 0.7f, 0.7f, 0.7f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.6f, 0.45f };
 };
 struct StereoSample { float left = 0.0f; float right = 0.0f; };
 class DrumEngine
@@ -42,6 +43,10 @@ private:
         std::uint32_t randomState = 1;
         double noiseEnvelope = 0.0, noiseDecay = 0.0, lowNoise = 0.0, highNoise = 0.0;
         double lowPole = 0.0, highPole = 0.0;
+        double burstLevel = 0.0;
+        std::uint32_t burstsLeft = 0, burstInterval = 0, burstCounter = 0;
+        bool noiseOnly = false;
+        double clickEnvelope = 0.0, clickDecay = 0.0, clickLow = 0.0;
         double panLeft = 0.707, panRight = 0.707;
         double choke = 1.0, chokeDecay = 1.0;
         float energy = 0.0f;

@@ -33,8 +33,8 @@ double hitEnergy(float velocity)
 int main()
 {
     using resonanz::DrumEngine;
-    const int notes[] = {35,36,38,40,41,43,45,47,48,50,42,44,46,49,57,51,59};
-    const int expected[] = {0,0,1,1,2,2,2,3,3,3,4,4,5,6,6,7,7};
+    const int notes[] = {35,36,38,40,41,43,45,47,48,50,42,44,46,49,57,51,59,55,39,54,69,70,82};
+    const int expected[] = {0,0,1,1,2,2,2,3,3,3,4,4,5,6,6,7,7,8,9,10,10,10,10};
     for (std::size_t i = 0; i < std::size(notes); ++i)
     { check(DrumEngine::instrumentForNote(notes[i]) == expected[i], "GM drum mapping " + std::to_string(notes[i])); }
     check(DrumEngine::instrumentForNote(60) == -1, "unmapped notes ignored");
@@ -93,6 +93,20 @@ int main()
     check(energy(engine, 4410) > 0.0, "non-finite parameters replaced safely");
     engine.reset();
     check(energy(engine, 512) == 0.0 && engine.activeVoices() == 0, "panic clears all tails");
+    {
+        // Higher sensitivity: soft hits louder and a stronger first millisecond.
+        const auto onset = [](float sensitivity, float velocity)
+        {
+            DrumEngine e; e.prepare(48000.0);
+            resonanz::Parameters p; p.sensitivity = sensitivity; e.setParameters(p);
+            e.noteOn(38, velocity);
+            double sum = 0.0;
+            for (int i = 0; i < 48; ++i) { const auto s = e.nextSample(); sum += std::abs(s.left) + std::abs(s.right); }
+            return sum;
+        };
+        check(onset(1.0f, 0.3f) > onset(0.0f, 0.3f) * 1.5, "sensitivity boosts soft-hit onset");
+        check(onset(1.0f, 1.0f) > onset(0.5f, 1.0f), "sensitivity sharpens full-velocity attack");
+    }
     std::cout << "PASS: MIDI mapping, physical excitation, velocity, decay, polyphony, hat choke, sample rates and invalid inputs\n";
     return EXIT_SUCCESS;
 }

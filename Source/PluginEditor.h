@@ -32,7 +32,7 @@ public:
     bool keyStateChanged(bool isKeyDown) override;
     void mouseDown(const juce::MouseEvent&) override;
 private:
-    static constexpr std::array<char, resonanz::instrumentCount> keyMap {'A','S','D','F','G','H','J','K'};
+    static constexpr std::array<char, resonanz::instrumentCount> keyMap {'A','S','D','F','G','H','J','K','Z','X','C'};
     std::array<bool, resonanz::instrumentCount> keyHeld {};
     void triggerFromKeyboard(std::size_t index);
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -52,9 +52,9 @@ private:
     juce::Image background;
     juce::ComboBox presetBox;
     juce::Label presetLabel;
-    std::array<juce::Slider, 4> globalControls;
-    std::array<juce::Label, 4> globalLabels;
-    std::array<std::unique_ptr<Attachment>, 4> globalAttachments;
+    std::array<juce::Slider, 5> globalControls;
+    std::array<juce::Label, 5> globalLabels;
+    std::array<std::unique_ptr<Attachment>, 5> globalAttachments;
     void setupSlider(juce::Slider& slider);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ResonanzDrumsEditor)
 };

@@ -15,11 +15,13 @@ constexpr std::array<double, modeCount> membraneRatios
 constexpr std::array<double, modeCount> plateRatios
     { 1.0, 1.342, 1.927, 2.381, 2.997, 3.614, 4.127, 4.893, 5.721, 6.437, 7.319, 8.173 };
 struct Material { double fundamental, decaySeconds, noise, pan; bool metal; };
+// Clap and shaker are excited noise sources (hand/bead collisions) without a resonant body.
 constexpr std::array<Material, instrumentCount> materials {{
     { 52.0, 0.62, 0.075, 0.0, false }, { 175.0, 0.32, 0.65, 0.0, false },
     { 104.0, 0.62, 0.075, 0.28, false }, { 155.0, 0.48, 0.075, -0.28, false },
     { 730.0, 0.075, 0.32, -0.25, true }, { 730.0, 0.72, 0.25, -0.25, true },
-    { 310.0, 2.6, 0.35, -0.42, true }, { 490.0, 1.6, 0.13, 0.42, true }
+    { 310.0, 2.6, 0.35, -0.42, true }, { 490.0, 1.6, 0.13, 0.42, true },
+    { 560.0, 1.1, 0.30, 0.55, true }, { 1100.0, 0.24, 1.6, 0.12, false }, { 6000.0, 0.13, 1.1, -0.5, false }
 }};
 float safeValue(float input, float fallback, float minimum, float maximum) noexcept
 {
@@ -57,6 +59,7 @@ void DrumEngine::setParameters(const Parameters& parameters) noexcept
     settings.tuning = safeValue(parameters.tuning, 1.0f, 0.5f, 2.0f);
     settings.decay = safeValue(parameters.decay, 1.0f, 0.15f, 2.5f);
     settings.strike = safeValue(parameters.strike, 0.5f, 0.0f, 1.0f);
+    settings.sensitivity = safeValue(parameters.sensitivity, 0.5f, 0.0f, 1.0f);
     for (std::size_t i = 0; i < instrumentCount; ++i)
     { settings.levels[i] = safeValue(parameters.levels[i], 0.7f, 0.0f, 1.0f); }
 }
@@ -72,6 +75,9 @@ int DrumEngine::instrumentForNote(int note) noexcept
         case 46: return 5;
         case 49: case 57: return 6;
         case 51: case 59: return 7;
+        case 55: return 8;
+        case 39: return 9;
+        case 54: case 69: case 70: case 82: return 10;
         default: return -1;
     }
 }
@@ -101,7 +107,10 @@ void DrumEngine::trigger(Instrument instrument, float velocity) noexcept
     *chosen = Voice {};
     auto& voice = *chosen;
     const auto& material = materials[index];
-    const double amplitude = std::pow(std::min(velocity, 1.0f), 1.35f) * 0.62;
+    // Sensitivity bends the velocity curve (2.0 -> 0.7; 0.5 keeps the original 1.35)
+    // so light hits speak immediately instead of fading in under the mix.
+    const double curve = 2.0 - 1.3 * settings.sensitivity;
+    const double amplitude = std::pow(static_cast<double>(std::min(velocity, 1.0f)), curve) * 0.62;
     const double lifetime = material.decaySeconds * settings.decay;
     const auto& ratios = material.metal ? plateRatios : membraneRatios;
     voice.instrument = instrument;
@@ -112,6 +121,9 @@ void DrumEngine::trigger(Instrument instrument, float velocity) noexcept
     voice.randomState = (serial * 747796405u + 2891336453u) | 1u;
     voice.panLeft = std::sqrt(0.5 * (1.0 - material.pan));
     voice.panRight = std::sqrt(0.5 * (1.0 + material.pan));
+    const bool isClap = instrument == Instrument::clap;
+    const bool isShaker = instrument == Instrument::shaker;
+    voice.noiseOnly = isClap || isShaker;
     double totalWeight = 0.0;
     std::array<double, modeCount> weights {};
     for (std::size_t i = 0; i < modeCount; ++i)
@@ -122,6 +134,7 @@ void DrumEngine::trigger(Instrument instrument, float velocity) noexcept
     }
     for (std::size_t i = 0; i < modeCount; ++i)
     {
+        if (voice.noiseOnly) { break; }
         auto& mode = voice.modes[i];
         const double frequency = material.fundamental * settings.tuning * ratios[i];
         // Never fold a high plate mode back through Nyquist; omit it instead.
@@ -133,12 +146,29 @@ void DrumEngine::trigger(Instrument instrument, float velocity) noexcept
         mode.radiusSquared = radius * radius;
         mode.current = amplitude * weights[i] / totalWeight * std::sin(omega);
     }
-    const double noiseLifetime = instrument == Instrument::snare ? lifetime * 0.85 :
+    const double noiseLifetime = isClap ? lifetime : isShaker ? lifetime :
+                                instrument == Instrument::snare ? lifetime * 0.85 :
                                 material.metal ? lifetime * 0.35 : 0.018;
     voice.noiseEnvelope = amplitude * material.noise * (0.5 + settings.strike);
     voice.noiseDecay = std::exp(-6.907755 / (std::max(0.01, noiseLifetime) * rate));
-    voice.lowPole = std::exp(-2.0 * pi * (material.metal ? 3000.0 : 950.0) / rate);
-    voice.highPole = std::exp(-2.0 * pi * std::min(10000.0, rate * 0.4) / rate);
+    // Sub-3 ms transient click: makes the onset perceptually sharper at high sensitivity.
+    const double clickAmount = std::max(0.0, static_cast<double>(settings.sensitivity) - 0.5) * 2.0;
+    voice.clickEnvelope = amplitude * clickAmount * (material.metal ? 0.35 : 0.9);
+    voice.clickDecay = std::exp(-6.907755 / (0.003 * rate));
+    const double lowCut = isClap ? 750.0 : isShaker ? 4500.0 : material.metal ? 3000.0 : 950.0;
+    const double highCut = isClap ? 2600.0 : isShaker ? 13000.0 : 10000.0;
+    voice.lowPole = std::exp(-2.0 * pi * std::min(lowCut, rate * 0.2) / rate);
+    voice.highPole = std::exp(-2.0 * pi * std::min(highCut, rate * 0.4) / rate);
+    if (isClap)
+    {
+        // Several hands meet a few ms apart: three short bursts before the main slap.
+        voice.burstLevel = voice.noiseEnvelope;
+        voice.burstsLeft = 3;
+        voice.burstInterval = std::max<std::uint32_t>(1, static_cast<std::uint32_t>(0.010 * rate));
+        voice.burstCounter = voice.burstInterval;
+        voice.noiseEnvelope = voice.burstLevel * 0.8;
+        voice.noiseDecay = std::exp(-6.907755 / (0.007 * rate));
+    }
 }
 StereoSample DrumEngine::nextSample() noexcept
 {
@@ -153,6 +183,20 @@ StereoSample DrumEngine::nextSample() noexcept
         voice.highNoise = (1.0 - voice.highPole) * noise + voice.highPole * voice.highNoise;
         value += (voice.highNoise - voice.lowNoise) * voice.noiseEnvelope;
         voice.noiseEnvelope *= voice.noiseDecay;
+        if (voice.burstsLeft > 0 && --voice.burstCounter == 0)
+        {
+            --voice.burstsLeft;
+            voice.burstCounter = voice.burstInterval;
+            voice.noiseEnvelope = voice.burstLevel * (voice.burstsLeft == 0 ? 1.0 : 0.8);
+            const double lifetime = voice.burstsLeft == 0 ? materials[9].decaySeconds * settings.decay : 0.007;
+            voice.noiseDecay = std::exp(-6.907755 / (std::max(0.007, lifetime) * rate));
+        }
+        if (voice.clickEnvelope > 1.0e-7)
+        {
+            voice.clickLow = 0.6 * voice.clickLow + 0.4 * noise;
+            value += (noise - voice.clickLow) * voice.clickEnvelope;
+            voice.clickEnvelope *= voice.clickDecay;
+        }
         voice.choke *= voice.chokeDecay;
         value *= voice.choke * settings.levels[static_cast<std::size_t>(voice.instrument)];
         voice.energy = static_cast<float>(0.995 * voice.energy + 0.005 * std::abs(value));

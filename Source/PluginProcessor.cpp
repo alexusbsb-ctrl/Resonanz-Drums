@@ -4,7 +4,7 @@
 #include <cmath>
 
 const std::array<const char*, resonanz::instrumentCount> ResonanzDrumsProcessor::levelIds
-    { "kickLevel", "snareLevel", "lowTomLevel", "highTomLevel", "closedHatLevel", "openHatLevel", "crashLevel", "rideLevel" };
+    { "kickLevel", "snareLevel", "lowTomLevel", "highTomLevel", "closedHatLevel", "openHatLevel", "crashLevel", "rideLevel", "splashLevel", "clapLevel", "shakerLevel" };
 
 juce::AudioProcessorValueTreeState::ParameterLayout ResonanzDrumsProcessor::createParameters()
 {
@@ -15,11 +15,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout ResonanzDrumsProcessor::crea
                juce::NormalisableRange<float>(0.15f, 2.5f, 0.01f), 1.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {"strike", 1}, "Strike hardness",
                juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 0.5f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {"sensitivity", 1}, "Sensitivity",
+               juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 0.5f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {"master", 1}, "Master dB",
                juce::NormalisableRange<float>(-60.0f, 6.0f, 0.01f), -3.0f));
-    constexpr std::array<float, resonanz::instrumentCount> defaults {0.8f,0.7f,0.7f,0.7f,0.5f,0.5f,0.5f,0.5f};
+    constexpr std::array<float, resonanz::instrumentCount> defaults {0.8f,0.7f,0.7f,0.7f,0.5f,0.5f,0.5f,0.5f,0.5f,0.6f,0.45f};
     constexpr std::array<const char*, resonanz::instrumentCount> names
-        { "Kick level", "Snare level", "Low tom level", "High tom level", "Closed hat level", "Open hat level", "Crash level", "Ride level" };
+        { "Kick level", "Snare level", "Low tom level", "High tom level", "Closed hat level", "Open hat level", "Crash level", "Ride level", "Splash level", "Clap level", "Shaker level" };
     for (std::size_t i = 0; i < levelIds.size(); ++i)
     {
         layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {levelIds[i], 1}, names[i],
@@ -34,6 +36,7 @@ ResonanzDrumsProcessor::ResonanzDrumsProcessor()
     tuneValue = parameters.getRawParameterValue("tuning");
     decayValue = parameters.getRawParameterValue("decay");
     strikeValue = parameters.getRawParameterValue("strike");
+    sensitivityValue = parameters.getRawParameterValue("sensitivity");
     masterValue = parameters.getRawParameterValue("master");
     for (std::size_t i = 0; i < levelValues.size(); ++i)
     { levelValues[i] = parameters.getRawParameterValue(levelIds[i]); }
@@ -69,6 +72,7 @@ void ResonanzDrumsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     values.tuning = std::pow(2.0f, tuneValue->load() / 12.0f);
     values.decay = decayValue->load();
     values.strike = strikeValue->load();
+    values.sensitivity = sensitivityValue->load();
     for (std::size_t i = 0; i < levelValues.size(); ++i) { values.levels[i] = levelValues[i]->load(); }
     engine.setParameters(values);
     masterGain.setTargetValue(juce::Decibels::decibelsToGain(masterValue->load()));
@@ -131,10 +135,10 @@ struct Preset
 };
 // Presets only move existing parameters; the synthesis engine is untouched.
 constexpr std::array<Preset, 4> presets {{
-    { "Studio Classic", 0.0f, 1.00f, 0.50f, -3.0f, {0.80f,0.70f,0.70f,0.70f,0.50f,0.50f,0.50f,0.50f} },
-    { "Rock Arena",    -2.0f, 1.40f, 0.80f, -2.0f, {0.95f,0.85f,0.80f,0.75f,0.45f,0.55f,0.65f,0.45f} },
-    { "Jazz Brush",     3.0f, 0.70f, 0.20f, -5.0f, {0.55f,0.60f,0.55f,0.55f,0.50f,0.40f,0.40f,0.70f} },
-    { "Tight Funk",     1.5f, 0.45f, 0.65f, -3.0f, {0.85f,0.90f,0.60f,0.60f,0.65f,0.45f,0.40f,0.45f} },
+    { "Studio Classic", 0.0f, 1.00f, 0.50f, -3.0f, {0.80f,0.70f,0.70f,0.70f,0.50f,0.50f,0.50f,0.50f,0.50f,0.60f,0.45f} },
+    { "Rock Arena",    -2.0f, 1.40f, 0.80f, -2.0f, {0.95f,0.85f,0.80f,0.75f,0.45f,0.55f,0.65f,0.45f,0.55f,0.70f,0.40f} },
+    { "Jazz Brush",     3.0f, 0.70f, 0.20f, -5.0f, {0.55f,0.60f,0.55f,0.55f,0.50f,0.40f,0.40f,0.70f,0.40f,0.35f,0.55f} },
+    { "Tight Funk",     1.5f, 0.45f, 0.65f, -3.0f, {0.85f,0.90f,0.60f,0.60f,0.65f,0.45f,0.40f,0.45f,0.45f,0.80f,0.60f} },
 }};
 }
 int ResonanzDrumsProcessor::getNumPrograms() { return static_cast<int>(presets.size()); }

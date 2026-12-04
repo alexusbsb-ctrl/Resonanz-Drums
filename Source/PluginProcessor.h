@@ -38,6 +38,7 @@ private:
     std::atomic<float>* tuneValue = nullptr;
     std::atomic<float>* decayValue = nullptr;
     std::atomic<float>* strikeValue = nullptr;
+    std::atomic<float>* sensitivityValue = nullptr;
     std::atomic<float>* masterValue = nullptr;
     std::atomic<unsigned int> pendingPads {0};
     int currentPreset = 0;

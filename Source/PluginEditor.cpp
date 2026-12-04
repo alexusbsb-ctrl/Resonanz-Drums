@@ -71,8 +71,8 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
     presetLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(presetLabel);
     constexpr std::array<const char*, resonanz::instrumentCount> names
-        { "KICK", "SNARE", "LOW TOM", "HIGH TOM", "CLOSED HAT", "OPEN HAT", "CRASH", "RIDE" };
-    constexpr std::array<int, resonanz::instrumentCount> notes {36,38,43,48,42,46,49,51};
+        { "KICK", "SNARE", "LOW TOM", "HIGH TOM", "CLOSED HAT", "OPEN HAT", "CRASH", "RIDE", "SPLASH", "CLAP", "SHAKER" };
+    constexpr std::array<int, resonanz::instrumentCount> notes {36,38,43,48,42,46,49,51,55,39,54};
     for (std::size_t i = 0; i < pads.size(); ++i)
     {
         pads[i].setButtonText(names[i]);
@@ -86,12 +86,12 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
         setupSlider(levels[i]);
         levels[i].setWantsKeyboardFocus(false);
         levels[i].setName(juce::String(names[i]) + " level");
-        levels[i].setDoubleClickReturnValue(true, i == 0 ? 0.8 : i < 4 ? 0.7 : 0.5);
+        levels[i].setDoubleClickReturnValue(true, i == 0 ? 0.8 : i < 4 ? 0.7 : i == 9 ? 0.6 : i == 10 ? 0.45 : 0.5);
         levelAttachments[i] = std::make_unique<Attachment>(processor.parameters, processor.levelIds[i], levels[i]);
     }
-    constexpr std::array<const char*, 4> ids {"tuning", "decay", "strike", "master"};
-    constexpr std::array<const char*, 4> labels {"TUNING", "DECAY", "STRIKE", "MASTER"};
-    constexpr std::array<double, 4> defaults {0.0, 1.0, 0.5, -3.0};
+    constexpr std::array<const char*, 5> ids {"tuning", "decay", "strike", "sensitivity", "master"};
+    constexpr std::array<const char*, 5> labels {"TUNING", "DECAY", "STRIKE", "SENSITIVITY", "MASTER"};
+    constexpr std::array<double, 5> defaults {0.0, 1.0, 0.5, 0.5, -3.0};
     for (std::size_t i = 0; i < globalControls.size(); ++i)
     {
         setupSlider(globalControls[i]);
@@ -105,7 +105,8 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
     }
     globalControls[0].setTextValueSuffix(" st");
     globalControls[1].setTextValueSuffix(" x");
-    globalControls[3].setTextValueSuffix(" dB");
+    globalControls[3].setTooltip("Resposta ao toque: mais alto = ataque mais imediato e golpes leves mais presentes");
+    globalControls[4].setTextValueSuffix(" dB");
     pianoKeyboard.setAvailableRange(35, 59);
     pianoKeyboard.setLowestVisibleKey(35);
     pianoKeyboard.setVelocity(0.85f, true);
@@ -115,7 +116,7 @@ ResonanzDrumsEditor::ResonanzDrumsEditor(ResonanzDrumsProcessor& p)
     pianoKeyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, resonanz::ui::Palette::accent().withAlpha(0.35f));
     pianoKeyboard.setColour(juce::MidiKeyboardComponent::textLabelColourId, juce::Colour(0xff2a1a10));
     addAndMakeVisible(pianoKeyboard);
-    setSize(940, 720);
+    setSize(1100, 720);
     setResizable(false, false);
     setWantsKeyboardFocus(true);
     juce::Component::SafePointer<ResonanzDrumsEditor> safe(this);
@@ -183,11 +184,11 @@ void ResonanzDrumsEditor::paint(juce::Graphics& g)
     g.setColour(Palette::muted());
     g.setFont(juce::FontOptions(13.0f));
     g.drawText("PHYSICAL MODELLING  /  MODAL PERCUSSION", 30, 69, 660, 24, juce::Justification::centredLeft);
-    g.drawText("VST3  •  1.1.0", getWidth() - 180, 72, 150, 20, juce::Justification::centredRight);
+    g.drawText("VST3  •  1.3.0", getWidth() - 180, 72, 150, 20, juce::Justification::centredRight);
     g.setColour(Palette::track());
     g.drawHorizontalLine(109, 28.0f, static_cast<float>(getWidth() - 28));
-    const int cellWidth = (getWidth() - 56) / 8;
-    for (int i = 0; i < 8; ++i)
+    const int cellWidth = (getWidth() - 56) / static_cast<int>(resonanz::instrumentCount);
+    for (int i = 0; i < static_cast<int>(resonanz::instrumentCount); ++i)
     {
         const int x = 28 + i * cellWidth;
         g.setColour(Palette::panel());
@@ -203,15 +204,15 @@ void ResonanzDrumsEditor::paint(juce::Graphics& g)
     g.setColour(Palette::track());
     g.drawHorizontalLine(546, 28.0f, static_cast<float>(getWidth() - 28));
     g.setColour(Palette::muted());
-    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2", 30, 552, getWidth() - 60, 20, juce::Justification::centredLeft);
-    g.drawText("TECLADO: A S D F G H J K  (clique no plugin para ativar)", 30, 688, 560, 22, juce::Justification::centredLeft);
+    g.drawText("PIANO  -  KICK C1  SNARE D1  CLOSED HAT F#1  OPEN HAT A#1  LOW TOM G1  HIGH TOM C2  CRASH C#2  RIDE D#2  CLAP D#1  SHAKER F#2  SPLASH G2", 30, 552, getWidth() - 60, 20, juce::Justification::centredLeft);
+    g.drawText("TECLADO: A S D F G H J K  Z X C  (clique no plugin para ativar)", 30, 688, 560, 22, juce::Justification::centredLeft);
     g.drawText("32 VOICES  /  STEREO", getWidth() - 260, 688, 230, 22, juce::Justification::centredRight);
 }
 void ResonanzDrumsEditor::resized()
 {
     presetLabel.setBounds(getWidth() - 330, 32, 70, 28);
     presetBox.setBounds(getWidth() - 254, 32, 226, 28);
-    const int cellWidth = (getWidth() - 56) / 8;
+    const int cellWidth = (getWidth() - 56) / static_cast<int>(resonanz::instrumentCount);
     for (std::size_t i = 0; i < pads.size(); ++i)
     {
         const int x = 28 + static_cast<int>(i) * cellWidth;
@@ -219,10 +220,10 @@ void ResonanzDrumsEditor::resized()
         midiLabels[i].setBounds(x + 4, 196, cellWidth - 8, 24);
         levels[i].setBounds(x + 9, 222, cellWidth - 18, 92);
     }
-    const int groupWidth = (getWidth() - 220) / 4;
+    const int groupWidth = (getWidth() - 120) / static_cast<int>(globalControls.size());
     for (std::size_t i = 0; i < globalControls.size(); ++i)
     {
-        const int x = 110 + static_cast<int>(i) * groupWidth;
+        const int x = 60 + static_cast<int>(i) * groupWidth;
         globalLabels[i].setBounds(x, 400, groupWidth, 24);
         globalControls[i].setBounds(x + (groupWidth - 112) / 2, 426, 112, 108);
     }

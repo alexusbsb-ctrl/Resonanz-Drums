@@ -4,12 +4,12 @@ Instrumento **VST3 de bateria para Windows x64**, desenvolvido em C++17 com JUCE
 
 ## O que está incluído
 
-- Oito instrumentos: bumbo, caixa, tom grave, tom agudo, chimbal fechado, chimbal aberto, crash e ride.
+- Onze instrumentos: bumbo, caixa, tom grave, tom agudo, chimbal fechado, chimbal aberto, crash, ride, splash, clap e shaker.
 - Physical Modeling Synthesis por modelos modais de membranas e placas metálicas, com amortecimento dependente do modo e ruído procedural filtrado para esteira e ataque.
 - Nenhum sample, SoundFont ou arquivo de áudio é necessário.
 - 32 vozes, resposta à velocidade MIDI, saída estéreo e abafamento do chimbal aberto pelo fechado.
 - Oito pads clicáveis e volumes individuais; afinação, duração, dureza do ataque e volume geral.
-- Automação dos 12 parâmetros e restauração dos controles ao salvar/reabrir o projeto na DAW.
+- Automação dos 16 parâmetros e restauração dos controles ao salvar/reabrir o projeto na DAW.
 - Eventos MIDI renderizados na posição da amostra dentro de cada bloco.
 - Saturação suave de segurança na saída e suavização de 20 ms no ganho geral.
 
@@ -81,6 +81,9 @@ Aceita notas em qualquer canal MIDI. Canal 10 é a convenção General MIDI, mas
 | Chimbal aberto | 46 | 46 |
 | Crash | 49, 57 | 49 |
 | Ride | 51, 59 | 51 |
+| Splash | 55 | 55 |
+| Clap | 39 | 39 |
+| Shaker | 54, 69, 70, 82 | 54 |
 
 Notas fora desse mapa são ignoradas. Notas alternativas de um mesmo grupo acionam o mesmo modelo, não novos instrumentos. Note Off não interrompe percussões; CC 120 e CC 123 desligam todas as vozes. O chimbal fechado/pedal abafa as vozes de chimbal aberto em aproximadamente 25–34 ms.
 
@@ -88,9 +91,9 @@ Notas fora desse mapa são ignoradas. Notas alternativas de um mesmo grupo acion
 
 Clique em qualquer parte do plugin para ativá-lo e use as teclas:
 
-| Tecla | A | S | D | F | G | H | J | K |
-|---|---|---|---|---|---|---|---|---|
-| Peça | Kick | Snare | Low Tom | High Tom | Closed Hat | Open Hat | Crash | Ride |
+| Tecla | A | S | D | F | G | H | J | K | Z | X | C |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Peça | Kick | Snare | Low Tom | High Tom | Closed Hat | Open Hat | Crash | Ride | Splash | Clap | Shaker |
 
 Segurar a tecla não repete o golpe. Alguns DAWs reservam teclas para atalhos; se uma tecla não responder, desative o atalho do DAW ou o "teclado MIDI virtual" dele.
 
@@ -112,10 +115,15 @@ Os presets só ajustam os controles existentes; o motor de som é o mesmo.
 | TUNING | −12 a +12 semitons | Multiplica as frequências dos modos, de 0,5× a 2×. |
 | DECAY | 0,15× a 2,50× | Multiplica a duração física do amortecimento. |
 | STRIKE | 0 a 1 | Muda o acoplamento dos modos superiores e a contribuição do ataque/esteira. |
+| SENSITIVITY | 0 a 1 | Resposta ao toque. Acima de 0,5 o ataque fica mais imediato (clique de transiente < 3 ms) e golpes leves soam mais presentes; abaixo, a resposta fica mais suave. 0,5 mantém o som original. |
 | MASTER | −60 a +6 dB | Ganho geral, suavizado e seguido de saturação suave. |
 | LEVEL de cada instrumento | 0 a 1 | Volume relativo, atualizado inclusive nas caudas em execução. |
 
 Afinação, duração e ataque são aplicados **às próximas batidas**; as caudas já iniciadas mantêm sua excitação/amortecimento. Duplo clique nos controles retorna ao padrão. O estado salvo contém os controles; não contém as caudas de áudio ou batidas pendentes.
+
+## Atraso ao tocar (latência)
+
+O plugin não adiciona latência: cada golpe começa na amostra exata do evento MIDI. O atraso que se sente vem principalmente do **tamanho do buffer de áudio da DAW**. Para tocar ao vivo, use um driver ASIO e um buffer de 64–128 amostras (≈1,5–3 ms a 44,1/48 kHz) e suba o **SENSITIVITY** para um ataque mais imediato.
 
 ## Modelo físico e limites
 
